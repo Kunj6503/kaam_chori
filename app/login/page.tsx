@@ -1,5 +1,6 @@
 "use client";
 
+import PageTransition, { FORWARD } from "@/components/PageTransition";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -28,12 +29,13 @@ export default function LoginPage() {
   }
 
   return (
+    <PageTransition>
     <main className="page login-page">
       <div className="login-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="app-mark" src="/brand-mark.svg" alt="House Cleaning" width={72} height={72} />
-        <h1 className="large-title">Welcome home</h1>
-        <p className="subtitle">See whose week it is, and never miss your turn.</p>
+        <img className="app-mark" src="/brand-mark.svg" alt="Kaam Chori" width={72} height={72} />
+        <h1 className="large-title">Kaam Chori</h1>
+        <p className="subtitle">કામચોરી બંધ, સફાઈ ચાલુ. See whose week it is, and never miss your turn.</p>
       </div>
 
       <form onSubmit={logIn} className="section">
@@ -66,7 +68,7 @@ export default function LoginPage() {
           {busy ? "Signing in…" : "Sign in"}
         </button>
         <div className="auth-links">
-          <Link className="btn plain" href={`/forgot${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ""}`}>
+          <Link className="btn plain" transitionTypes={FORWARD} href={`/forgot${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ""}`}>
             Forgot password?
           </Link>
         </div>
@@ -75,5 +77,6 @@ export default function LoginPage() {
         </p>
       </form>
     </main>
+    </PageTransition>
   );
 }

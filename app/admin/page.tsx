@@ -1,7 +1,9 @@
 "use client";
 
+import PageTransition, { BACK } from "@/components/PageTransition";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import Avatar from "@/components/Avatar";
 import { useRouter } from "next/navigation";
 
 type Member = {
@@ -106,8 +108,9 @@ export default function AdminPage() {
   const movedOut = members.filter((m) => !m.active);
 
   return (
+    <PageTransition>
     <main className="page">
-      <Link className="back" href="/settings">‹ Settings</Link>
+      <Link className="back" transitionTypes={BACK} href="/settings">‹ Settings</Link>
       <header className="topbar">
         <div>
           <h1 className="large-title">House settings</h1>
@@ -154,7 +157,7 @@ export default function AdminPage() {
           {active.map((m, i) => (
             <div key={m.id} className="row-block">
               <div className="inline" style={{ marginTop: 0 }}>
-                <span className="avatar">{m.name.slice(0, 1)}</span>
+                <Avatar id={m.id} name={m.name} className="avatar" />
                 <div className="row-main">
                   <div className="row-title">
                     {m.name}
@@ -237,5 +240,6 @@ export default function AdminPage() {
         </section>
       )}
     </main>
+    </PageTransition>
   );
 }

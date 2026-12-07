@@ -553,3 +553,113 @@ select.input {
 .pw-wrap .input { padding-right: 64px; }
 .pw-toggle { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); margin-top: 3px; font-size: 15px; font-weight: 500; }
 .auth-links { display: flex; justify-content: center; margin-top: 4px; }
+
+/* Longer desi greetings: wrap instead of cutting off */
+.topbar .large-title { white-space: normal; overflow: visible; text-overflow: clip; font-size: clamp(24px, 6.8vw, 30px); line-height: 1.15; }
+
+/* Profile pictures: the photo fills the existing circle */
+.has-photo { overflow: hidden; }
+.me-link { display: block; border-radius: 50%; text-decoration: none; }
+.has-photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+.avatar-edit { position: relative; display: block; margin: 0 auto 12px; padding: 0; border: 0; background: none; border-radius: 50%; }
+.avatar-edit .profile-avatar { margin: 0; }
+.avatar-badge {
+  position: absolute; right: -2px; bottom: -2px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 14px; background: var(--surface); box-shadow: 0 0 0 2px var(--surface), var(--shadow);
+}
+.avatar-actions { display: flex; gap: 16px; justify-content: center; margin: -4px 0 10px; font-size: 15px; }
+
+/* ─── Motion ─────────────────────────────────────────────────────────────
+   Calm and quick, like a native app. Everything here is switched off for people who
+   turn on Reduce Motion (see the rule near the top and the one at the end). */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);   /* fast start, soft landing */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* 1. Page slides (components/PageTransition.tsx): forward = new page from the right */
+@keyframes vt-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vt-slide { from { translate: var(--slide-offset) 0; } to { translate: 0 0; } }
+::view-transition-old(.nav-forward) { --slide-offset: -48px; animation: 160ms ease-in both vt-fade reverse, 380ms var(--ease-in-out) both vt-slide reverse; }
+::view-transition-new(.nav-forward) { --slide-offset: 64px; animation: 240ms ease-out 100ms both vt-fade, 380ms var(--ease-out) both vt-slide; }
+::view-transition-old(.nav-back) { --slide-offset: 64px; animation: 160ms ease-in both vt-fade reverse, 380ms var(--ease-in-out) both vt-slide reverse; }
+::view-transition-new(.nav-back) { --slide-offset: -48px; animation: 240ms ease-out 100ms both vt-fade, 380ms var(--ease-out) both vt-slide; }
+
+/* 2. Your avatar glides between the home screen and Settings */
+::view-transition-group(.morph) { animation-duration: 420ms; animation-timing-function: var(--ease-out); z-index: 10; }
+::view-transition-image-pair(.morph) { animation-name: vt-soften; }
+@keyframes vt-soften { 40% { filter: blur(2px); } }
+
+/* 3. Content rises in, card by card, when a page opens */
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+/* Only content blocks: never fixed things like the toast, sheets or the intro, which have their own motion */
+.page > :is(header, section, form, .profile-card, .hero, .cheer-card, .login-hero, .skeleton):not([class*="toast"]):not([class*="sheet"]):not([class*="tour"]) { animation: rise 460ms var(--ease-out) both; }
+.page > :nth-child(2) { animation-delay: 40ms; }
+.page > :nth-child(3) { animation-delay: 80ms; }
+.page > :nth-child(4) { animation-delay: 120ms; }
+.page > :nth-child(5) { animation-delay: 160ms; }
+.page > :nth-child(6) { animation-delay: 200ms; }
+.page > :nth-child(n + 7) { animation-delay: 240ms; }
+
+/* 4. Small touches */
+.row.tappable, a.row { transition: background-color 160ms ease, transform 160ms var(--ease-out); }
+.row.tappable:active, a.row:active { background-color: var(--surface-2); }
+.tile, .stat { transition: transform 200ms var(--ease-out); }
+.tile:active { transform: scale(0.97); }
+.me-link, .bell { transition: transform 200ms var(--ease-out); }
+.me-link:active, .bell:active { transform: scale(0.92); }
+.link { transition: opacity 150ms ease; }
+.link:active { opacity: 0.55; }
+.panel[open] .panel-body, .checklist { animation: rise 320ms var(--ease-out) both; }
+.notice { animation: rise 300ms var(--ease-out) both; }
+.has-photo img { animation: vt-fade 300ms ease-out both; }   /* photos fade in instead of popping */
+/* Light ↔ dark (and the time-of-day colours) fade instead of snapping */
+body, .group, .profile-card, .hero, .cheer-card, .tile, .stat, .input { transition: background-color 400ms ease, color 400ms ease, box-shadow 400ms ease; }
+
+/* ─── Calendar: Month / Stack switch, stack list, full screen ─── */
+.cal-bar { display: flex; align-items: center; gap: 10px; padding: 12px 12px 0; }
+.seg { flex: 1; display: flex; background: var(--surface-2); border-radius: 10px; padding: 2px; }
+.seg button {
+  flex: 1; border: 0; background: none; border-radius: 8px; padding: 7px 0; font-size: 14px; font-weight: 500; color: var(--muted);
+  transition: background-color 220ms var(--ease-out), color 220ms ease, box-shadow 220ms ease;
+}
+.seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1); }
+.cal-expand, .cal-close {
+  width: 36px; height: 36px; flex: none; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--accent);
+  font-size: 18px; line-height: 1; display: grid; place-items: center; transition: transform 200ms var(--ease-out);
+}
+.cal-expand:active, .cal-close:active { transform: scale(0.9); }
+
+.stack { padding: 6px 12px 10px; animation: rise 320ms var(--ease-out) both; }
+.stack-month { font: 600 13px var(--rounded); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 14px 4px 6px; }
+.stack > div:first-child .stack-month { margin-top: 6px; }
+.stack-row { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 10px 8px 10px 12px; border-radius: 14px; }
+.stack-row + .stack-row, .stack > div + div .stack-row { margin-top: 2px; }
+.stack-line { position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; border-radius: 4px; background: var(--c); opacity: 0.5; }
+.stack-row.current { background: color-mix(in srgb, var(--c) 14%, transparent); }
+.stack-row.current .stack-line { opacity: 1; }
+.stack-row.past { opacity: 0.6; }
+.stack-main { flex: 1; min-width: 0; }
+.stack-name { font-weight: 600; font-size: 16px; }
+.stack-dates { color: var(--muted); font-size: 14px; margin-top: 1px; font-variant-numeric: tabular-nums; }
+.stack-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.stack-tags:empty { display: none; }
+.stack-tags .chip { margin-left: 0; }
+
+.cal-full {
+  position: fixed; inset: 0; z-index: 60; background: var(--canvas); display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); animation: sheet-up 320ms var(--ease-out) both;
+}
+.cal-full-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 6px; max-width: 620px; width: 100%; margin: 0 auto; }
+.cal-full-title { font: 700 28px var(--rounded); letter-spacing: -0.02em; margin: 0; }
+.cal-full-bar { padding: 4px 16px 10px; max-width: 620px; width: 100%; margin: 0 auto; display: flex; }
+.cal-full-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; max-width: 620px; width: 100%; margin: 0 auto; padding: 0 8px 24px; }
+.calendar.big .cal-grid { row-gap: 8px; }
+.calendar.big .cal-day { height: 62px; }
+.calendar.big .cal-num { font-size: 17px; }
+.calendar.big .cal-initial { font-size: 14px; height: 20px; }
+.calendar.big .cal-check { width: 20px; height: 20px; font-size: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

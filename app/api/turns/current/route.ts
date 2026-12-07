@@ -78,8 +78,8 @@ export async function GET() {
 
     const current = turns[0];
     const previous = turns[1] ?? null;
-    // 8 weeks ahead for the calendar (the list shows the first 3)
-    const upcoming = previewSchedule(members, current, await openPaybacks(), current.week_start, 8);
+    // 16 weeks ahead for the calendar's stack view (the Next up list shows the first 3)
+    const upcoming = previewSchedule(members, current, await openPaybacks(), current.week_start, 16);
 
     // Pending swap requests for the current week
     const swapRequests = await sql`

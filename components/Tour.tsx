@@ -35,8 +35,8 @@ export default function Tour({
   const steps: Step[] = [
     {
       emoji: "👋",
-      title: `Welcome home, ${name}`,
-      body: "This app keeps track of whose weekend it is to clean, so nobody has to remember or argue about it.",
+      title: `કેમ છો, ${name}! 👋`,
+      body: "Welcome to Kaam Chori. It keeps track of whose weekend it is to clean, so nobody has to remember or argue about it.",
     },
     {
       emoji: "🗓️",

@@ -1,11 +1,13 @@
 "use client";
 
+import PageTransition, { FORWARD, BACK } from "@/components/PageTransition";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/client";
 import { prettyDate } from "@/lib/dates";
 import { colorFor } from "@/components/Calendar";
+import AvatarPicker from "@/components/AvatarPicker";
 import ReminderToggle from "@/components/ReminderToggle";
 import InstallRow from "@/components/InstallRow";
 import AppearanceRow from "@/components/AppearanceRow";
@@ -64,8 +66,9 @@ export default function SettingsPage() {
   const onTimeRate = p && p.stats.cleaned > 0 ? Math.round((p.stats.on_time / p.stats.cleaned) * 100) : null;
 
   return (
+    <PageTransition>
     <main className="page">
-      <Link className="back" href="/">‹ Cleaning</Link>
+      <Link className="back" transitionTypes={BACK} href="/">‹ Cleaning</Link>
       <header className="topbar">
         <h1 className="large-title">Settings</h1>
       </header>
@@ -75,7 +78,7 @@ export default function SettingsPage() {
 
       {p && (
         <section className="profile-card">
-          <span className="profile-avatar" style={{ background: colorFor(p.member.id) }}>{p.member.name.slice(0, 1)}</span>
+          <AvatarPicker id={p.member.id} name={p.member.name} color={colorFor(p.member.id)} />
           <div className="profile-name">{p.member.name}</div>
           <div className="profile-role">
             {p.member.is_admin ? "Admin" : "Housemate"}
@@ -154,7 +157,7 @@ export default function SettingsPage() {
         <section className="section">
           <h3 className="section-title">House</h3>
           <div className="group">
-            <Link href="/admin" className="row tappable">
+            <Link transitionTypes={FORWARD} href="/admin" className="row tappable">
               <span className="row-icon">🏠</span>
               <div className="row-main">
                 <div className="row-title">House settings</div>
@@ -187,5 +190,6 @@ export default function SettingsPage() {
 
       <ConfirmSheet request={confirming} onClose={() => setConfirming(null)} />
     </main>
+    </PageTransition>
   );
 }

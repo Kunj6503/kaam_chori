@@ -1,4 +1,4 @@
-# Project guide: House Cleaning app
+# Project guide: Kaam Chori (house cleaning app)
 
 ## What it does
 A web app (installable on iPhone like a real app) that shows whose week it is to clean the house.
@@ -25,11 +25,19 @@ mop the kitchen and hall · clean the microwave and its table · clean the bathr
 
 **Calendar** (home screen): only the next turn to be done (this week's, or the next one once it's done) has its Fri, Sat, Sun shaded, in that person's colour. Every other week shows the person's initial on the Saturday (rose if missed). ✓ marks the day someone actually cleaned. Tap a day for details; ‹ › changes month. Shows about 20 weeks back and 8 ahead.
 
+**Calendar views:** a **Month / Stack** switch sits on top of the calendar (each phone remembers the choice). **Stack** lists the turns in order, one row per week: picture, name (or "You"), dates (Fri – Mon, or to the extended day) and tags (*This week*, *Next*, *In 3 weeks*, *Done ✓ Sat*, *Late*, *Missed*, *Penalty*, *Covering Neel*), grouped under month headings. The card shows the next 5; **⤢** (or "See all") opens the calendar **full screen**: bigger month days, or the whole stack (past weeks faded above, scrolled to this week), up to 16 weeks ahead. ✕ or Escape closes it.
+
 **Forgot password?** On the sign-in screen, tap "Forgot password?", enter your email, and you get an email with a one-time link (1 hour) to choose a new password. Saving it signs you in. Someone who never accepted their invite gets a fresh invite instead. The answer is the same whether the email exists or not, so nobody can use it to find out who has an account. At most one email per person every 2 minutes.
 
 **Updates + badge:** every notification (cleaning done, swaps, penalties, extensions, undo, board posts, reminders) is also saved to an in-app feed. The bell on the home screen shows how many are new; opening **Updates** clears it. On iPhone (added to the Home Screen) the app icon shows the same number. You don't get an update for something you did yourself. Board updates show only the day, never the time.
 
 **Settings** (`/settings`, tap your initial top-right on the home screen): a profile card (your colour, name, role, next turn, weeks cleaned, on-time %, your streak), Account (Change password), App (Reminders, Appearance, Show the intro again), House (admin only: House settings) and Log out (asks first). The home screen only has the schedule itself.
+
+**Name and voice:** the app is called **Kaam Chori** ("work-dodging"). The app speaks plain, friendly English everywhere (buttons, notifications, reminders, Settings, the intro), with **a few Gujarati touches, in Gujarati script, only where they add charm**: the home-screen greeting ("કેમ છો, Trupti? ☀️", "જમ્યા કે નહીં?", "શું ચાલે?", "સૂવાનું નથી?"), the sign-in tagline ("કામચોરી બંધ, સફાઈ ચાલુ."), the intro's first hello, and a handful of roast lines (`lib/roasts.ts`). Keep it that way: Gujarati as seasoning, not everywhere.
+
+**Profile pictures:** in Settings, tap your picture (📷) or **Add photo** to pick one from your phone; **Change photo** / **Remove photo** below it. The phone crops it to a square and shrinks it before uploading; the server then redraws it as a 256×256 WebP with `sharp`, which drops hidden photo data (GPS location, camera) and rejects anything that isn't a real image. It's stored in the database (`members.avatar`), and only signed-in housemates can see it. It shows everywhere a person's initial used to be: home screen (your button top-right, Next up, last weekend), Settings and House settings. No photo = the coloured initial, as before.
+
+**Motion:** pages slide like a native app (opening Settings, Updates, Board or House settings slides in from the right; "‹ Back" slides the other way), your avatar glides from the home screen into the big Settings picture, content rises in card by card, rows and buttons react to taps, panels open smoothly and light/dark fades. Built with React's `<ViewTransition>` (`components/PageTransition.tsx`, the "Motion" block at the end of `globals.css`). Phones with **Reduce Motion** on get no animation; browsers without View Transitions just switch pages normally.
 
 **First-time intro:** the first time someone opens the app on a phone, a short tour explains it (welcome, one weekend each, tick the checklist, swaps and penalties, reminders/bell/board, plus an admin step for Kunj). Skip or Next/Back; "Show the intro again" in Settings replays it. Remembered per person per phone.
 
@@ -106,6 +114,7 @@ curl -H "Authorization: Bearer <CRON_SECRET>" "http://localhost:3000/api/cron/mo
 ## Deploy (Vercel)
 1. Push the repo to GitHub, then import it at vercel.com (sign in with kunj652003@gmail.com). Framework: Next.js, no other settings to change.
 2. In Vercel → Project → Settings → Environment Variables, add from `.env.local`: `DATABASE_URL`, `SESSION_SECRET`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET`, and (for invite/reset emails) `GMAIL_USER`, `GMAIL_APP_PASSWORD`. Not needed: `ADMIN_PIN`, `HOUSE_CODE`, `DATABASE_URL_POOLED`. `APP_URL` can be left out: Vercel fills in the address itself.
+   **If a deploy fails:** GitHub shows a red ✗ next to the commit; click it → Vercel → **Build Logs**. The first fix (Dec 2026): the build crashed with "DATABASE_URL is missing", because `lib/db.ts` checked for it as soon as the file loaded. It now connects on the first query, so the build works even without settings; the settings are still needed for the app to *run*.
 3. Deploy. `vercel.json` registers the 2 daily jobs automatically (Settings → Cron Jobs shows them). The database is the same one you use locally, so `npm run db:setup` already prepared it.
 3b. **First sign-in as admin:** add `APP_URL=https://<your-app>.vercel.app` to `.env.local`, run `npm run invite -- Kunj you@example.com`, and open the printed link on your phone (it's valid 7 days, once). Choose your password; you're signed in as admin. Then invite the others from **Settings → Invite housemates**.
 4. On each iPhone: open the Vercel URL (or the invite link) in **Safari** → Share → **Add to Home Screen** → open it from the Home Screen → sign in with email + password → **Turn on reminders** → **Send a test**.
@@ -153,6 +162,11 @@ curl -H "Authorization: Bearer <CRON_SECRET>" "http://localhost:3000/api/cron/mo
 | `app/api/me/account/route.ts` | First-time "Set email & password" while signed in (only if no password yet) | `SetupAccount` |
 | `components/SetupAccount.tsx` | "Set email & password" row in Settings | Settings |
 | `components/InviteHousemates.tsx` | Admin's "Invite housemates" list in Settings | Settings (admin only) |
+| `components/Avatar.tsx` | A housemate's round picture: photo if they have one, else their initial; `refreshAvatars()` after a change; `morph` = glide between pages | home, Settings, House settings |
+| `components/AvatarPicker.tsx` | Settings: pick, crop/shrink and upload your photo, or remove it | Settings |
+| `lib/avatar-image.ts` | Server side: turns any uploaded photo into a safe 256×256 WebP (no GPS/camera data) with `sharp` | `/api/me/avatar` |
+| `app/api/me/avatar`, `avatar/[id]`, `avatars` | Upload/remove your photo; get someone's photo; who has one | Avatar components |
+| `components/PageTransition.tsx` | Wraps every page: directional slide for links marked `FORWARD` / `BACK` | all pages |
 | `components/ChangePassword.tsx` | "Change password" row | Settings |
 | `lib/password.ts` | Password hashing (scrypt) and checking, email clean-up and check | login, password routes, admin |
 | `lib/password-rules.ts` | Minimum password length, shared with the pages | pages + `lib/password.ts` |
@@ -169,7 +183,7 @@ curl -H "Authorization: Bearer <CRON_SECRET>" "http://localhost:3000/api/cron/mo
 | `app/api/turns/[id]/forgive/route.ts` | Admin: cancel a penalty | home page |
 | `app/api/admin/members/[id]/restore/route.ts` | Bring back a removed housemate | admin page |
 | `app/api/push/unsubscribe/route.ts` | Turn reminders off on this phone | `ReminderToggle` |
-| `components/Calendar.tsx` | Month calendar: next turn shaded, initials on Saturdays, ✓ on cleaned days | home page |
+| `components/Calendar.tsx` | Calendar with Month / Stack views and a full-screen mode (⤢): month grid (next turn shaded, initials, ✓) or a list of turns with dates and tags | home page |
 | `lib/checklist.ts` | The cleaning tasks (edit here to change them) | current route, done route |
 | `lib/house.ts` | Read/save the house address (`settings` table) | current route, admin house route |
 | `app/api/admin/house/route.ts` | Admin: view/change the address | House settings page |
@@ -235,6 +249,8 @@ page.tsx: setCurrent(data.current), setPrevious(data.previous), setUpcoming(data
 ## Database tables
 **members**: `id`, `name`, `position` (rotation order), `is_admin` (only Kunj), `penalty_weeks_owed` (+2 when someone misses), `active` (false = moved out), `email` (lower-case, unique), `password_hash` (scrypt hash; empty = hasn't joined yet), `session_version` (+1 logs them out everywhere), `failed_logins`, `locked_until`. Old, unused: `pin_hash`, `pin_encrypted`, `pin_reset_requested_at`.
 
+Profile pictures live on **members** too: `avatar` (the 256×256 WebP bytes, or empty) and `avatar_version` (+1 on every change, so phones fetch the new picture instead of a cached one).
+
 **auth_tokens**: one-time links. `member_id`, `kind` (`invite` 7 days / `reset` 1 hour), `token_hash` (SHA-256 of the link's token, never the token itself), `expires_at`, `used_at`, `created_at`.
 
 **turns**: one row per cleaning week. `member_id` (who actually cleans), `slot_member_id` (whose place in the rotation it is; differs only after a swap), `swapped`, `week_start` (the Friday), `kind` (`regular` or `penalty`), `status` (`pending` / `done` / `late` / `missed`), `swap_payback_id` (the payback a swap created, so it can be undone), `excused` (missed but forgiven), `checklist` (task ids ticked when done), `extended_until` (the day the admin extended to, or empty; the old `extended` true/false is kept in sync), `done_at` (when they tapped Done)
@@ -262,6 +278,10 @@ page.tsx: setCurrent(data.current), setPrevious(data.previous), setUpcoming(data
 | `/api/password/link` | POST | `{ token, password }` | `{ member }` + sets cookie | 400 weak password, 410 expired/used |
 | `/api/me/password` | POST | `{ currentPassword, newPassword }` | `{ ok: true }` | 401 not logged in / wrong current password, 400 weak new password |
 | `/api/me/account` | POST | `{ email, password }` | `{ ok: true }` | 401, 400, 409 email taken / already has a password |
+| `/api/me/avatar` | POST | the image file as the body | `{ version }` | 401, 400 not an image, 413 too big (8 MB) |
+| `/api/me/avatar` | DELETE | none | `{ ok: true }` | 401 |
+| `/api/avatar/:id?v=` | GET | none | the picture (WebP), cached privately | 401, 404 no picture |
+| `/api/avatars` | GET | none | `{ avatars: { [memberId]: version } }` | 401 |
 | `/api/admin/house` | GET / POST | POST: `{ address }` | `{ address }` | 401, 403, 400 (3–120 characters) |
 | `/api/admin/members` | GET | none | `{ members: [{ id, name, position, is_admin, active, email, joined, invited, penalty_weeks_owed }] }` | 401, 403 |
 | `/api/admin/members` | POST | `{ name, email }` | `{ member, link, emailed }` | 401, 403, 400, 409 already in the house / email taken |
@@ -364,6 +384,8 @@ page.tsx: setCurrent(data.current), setPrevious(data.previous), setUpcoming(data
 - [x] Stay logged in (cookie renewed on every app open)
 - [x] Email + password login: admin invites, forgot/reset password by email, change password
 - [x] Invites from the admin's Settings; admin sets own email & password in Settings; admin account can't be invited
+- [x] Profile pictures (safe, small, signed-in only) and smooth native-style motion
+- [x] Calendar: Month / Stack views, full-screen mode, 16 weeks ahead
 - [x] New logo in the app's orange (solid house + door + sparkles), generated by `npm run icons`
 - [x] Works in Google Chrome / Android: Install app row, device-specific notification help
 - [x] Personal notifications for everyone (names, own next turn, penalty weeks, swap dates)

@@ -1,6 +1,7 @@
 "use client";
 // "Forgot password?": enter your email, get a one-time reset link.
 
+import PageTransition, { BACK } from "@/components/PageTransition";
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -64,8 +65,9 @@ function ForgotForm() {
 
 export default function ForgotPage() {
   return (
+    <PageTransition>
     <main className="page">
-      <Link className="back" href="/login">‹ Sign in</Link>
+      <Link className="back" transitionTypes={BACK} href="/login">‹ Sign in</Link>
       <div className="login-hero">
         <h1 className="large-title">Reset password</h1>
         <p className="subtitle">We&apos;ll email you a link to choose a new one.</p>
@@ -74,5 +76,6 @@ export default function ForgotPage() {
         <ForgotForm />
       </Suspense>
     </main>
+    </PageTransition>
   );
 }

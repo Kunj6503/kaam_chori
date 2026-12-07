@@ -1,5 +1,6 @@
 "use client";
 
+import PageTransition, { FORWARD } from "@/components/PageTransition";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -8,6 +9,7 @@ import type { Phase } from "@/lib/rotation";
 import { timeOfDay } from "@/lib/theme";
 import { pickRoast } from "@/lib/roasts";
 import Calendar, { type CalendarWeek, colorFor } from "@/components/Calendar";
+import Avatar from "@/components/Avatar";
 import ConfirmSheet, { type ConfirmRequest } from "@/components/ConfirmSheet";
 import Tour, { tourDone } from "@/components/Tour";
 import { api } from "@/lib/client";
@@ -91,13 +93,13 @@ function dayNumber(date: string) {
 function greeting(name: string) {
   switch (timeOfDay(new Date().getHours())) {
     case "morning":
-      return `Morning, ${name} ☀️`;
+      return `કેમ છો, ${name}? ☀️`;
     case "afternoon":
-      return `Hey, ${name} 👋`;
+      return `જમ્યા કે નહીં, ${name}? 🍛`;
     case "evening":
-      return `Evening, ${name} 🌇`;
+      return `શું ચાલે, ${name}? 🌇`;
     default:
-      return `Night, ${name} 🌙`;
+      return `સૂવાનું નથી, ${name}? 🌙`;
   }
 }
 
@@ -310,14 +312,18 @@ export default function Home() {
       status: t.status,
       done_day: t.done_day,
       excused: t.excused,
+      kind: t.kind,
+      swapped: t.swapped,
+      slot_name: t.slot_name,
     })),
     ...(current && current.status === "pending"
-      ? [{ member_id: current.member_id, name: current.name, week_start: current.week_start, state: (current.phase === "upcoming" ? "upcoming" : "current") as CalendarWeek["state"], status: "pending" as const }]
+      ? [{ member_id: current.member_id, name: current.name, week_start: current.week_start, state: (current.phase === "upcoming" ? "upcoming" : "current") as CalendarWeek["state"], status: "pending" as const, kind: current.kind, swapped: current.swapped, slot_name: current.slot_name, deadline: current.deadline }]
       : []),
-    ...upcoming.map((w) => ({ member_id: w.member_id, name: w.name, week_start: w.week_start, state: "upcoming" as const })),
+    ...upcoming.map((w) => ({ member_id: w.member_id, name: w.name, week_start: w.week_start, state: "upcoming" as const, kind: w.kind, swapped: w.swapped, slot_name: w.slot_name })),
   ];
 
   return (
+    <PageTransition>
     <main className="page">
       <header className="topbar">
         <div>
@@ -331,15 +337,15 @@ export default function Home() {
         </div>
         {me && (
           <div className="top-actions">
-          <Link href="/activity" className="bell" aria-label={unread > 0 ? `${unread} new updates` : "Updates"}>
+          <Link transitionTypes={FORWARD} href="/activity" className="bell" aria-label={unread > 0 ? `${unread} new updates` : "Updates"}>
             <svg viewBox="0 0 24 24" aria-hidden>
               <path d="M18 16v-5a6 6 0 1 0-12 0v5l-1.5 2h15L18 16Z" />
               <path d="M10 20.5a2 2 0 0 0 4 0" />
             </svg>
             {unread > 0 && <span className="badge-count">{unread > 9 ? "9+" : unread}</span>}
           </Link>
-          <Link href="/settings" className="me-avatar" style={{ background: colorFor(me.id) }} aria-label="Settings and profile">
-            {me.name.slice(0, 1)}
+          <Link transitionTypes={FORWARD} href="/settings" className="me-link" aria-label="Settings and profile">
+            <Avatar id={me.id} name={me.name} className="me-avatar" style={{ background: colorFor(me.id) }} morph="my-avatar" />
           </Link>
           </div>
         )}
@@ -666,7 +672,7 @@ export default function Home() {
 
       {lastDone && (
         <div className="cheer-card">
-          <span className="tile-avatar small" style={{ background: colorFor(lastDone.member_id) }}>{lastDone.name.slice(0, 1)}</span>
+          <Avatar id={lastDone.member_id} name={lastDone.name} className="tile-avatar small" style={{ background: colorFor(lastDone.member_id) }} />
           <div className="row-main">
             <b>{lastDone.member_id === me?.id ? "Thanks, you!" : `Thanks, ${lastDone.name}!`}</b>
             <div className="muted">
@@ -682,7 +688,7 @@ export default function Home() {
           <div className="tiles">
             {upcoming.slice(0, 3).map((w) => (
               <div key={w.week_start} className="tile">
-                <span className="tile-avatar" style={{ background: colorFor(w.member_id) }}>{w.name.slice(0, 1)}</span>
+                <Avatar id={w.member_id} name={w.name} className="tile-avatar" style={{ background: colorFor(w.member_id) }} />
                 <span className="tile-name">{w.member_id === me?.id ? "You" : w.name}</span>
                 <span className="tile-date">{prettyDate(w.week_start).split(", ")[1]}</span>
                 {w.kind === "penalty" && <span className="chip amber" style={{ margin: "4px 0 0" }}>Penalty</span>}
@@ -696,14 +702,14 @@ export default function Home() {
         <section className="section">
           <h3 className="section-title">Calendar</h3>
           <div className="group">
-            <Calendar weeks={calendarWeeks} today={today} />
+            <Calendar weeks={calendarWeeks} today={today} meId={me?.id} />
           </div>
         </section>
       )}
 
       <section className="section">
         <div className="group">
-          <Link href="/board" className="row tappable">
+          <Link transitionTypes={FORWARD} href="/board" className="row tappable">
             <span className="row-icon">💬</span>
             <div className="row-main">
               <div className="row-title">Anonymous board</div>
@@ -744,5 +750,6 @@ export default function Home() {
         <Tour name={me.name} memberId={me.id} isAdmin={me.is_admin} onDone={() => setShowTour(false)} />
       )}
     </main>
+    </PageTransition>
   );
 }

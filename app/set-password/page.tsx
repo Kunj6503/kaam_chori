@@ -2,6 +2,7 @@
 // Opened from an email link: an invite ("choose your password") or a reset ("choose a new password").
 // Saving logs you in straight away.
 
+import PageTransition from "@/components/PageTransition";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -95,6 +96,7 @@ function SetPasswordForm() {
 
 export default function SetPasswordPage() {
   return (
+    <PageTransition>
     <main className="page">
       <div className="login-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -104,5 +106,6 @@ export default function SetPasswordPage() {
         <SetPasswordForm />
       </Suspense>
     </main>
+    </PageTransition>
   );
 }

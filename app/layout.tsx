@@ -5,12 +5,12 @@ import ThemeClock from "@/components/ThemeClock";
 import { INSTALL_SCRIPT } from "@/components/InstallRow";
 
 export const metadata: Metadata = {
-  title: "House Cleaning",
+  title: "Kaam Chori",
   description: "Whose turn is it to clean?",
   // Makes it open full screen (no Safari bars) when added to the iPhone Home Screen
   appleWebApp: {
     capable: true,
-    title: "Cleaning",
+    title: "Kaam Chori",
     statusBarStyle: "default",
   },
 };

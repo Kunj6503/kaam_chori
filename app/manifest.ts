@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "House Cleaning",
-    short_name: "Cleaning",
+    name: "Kaam Chori",
+    short_name: "Kaam Chori",
     description: "Whose turn is it to clean?",
     start_url: "/",
     display: "standalone",

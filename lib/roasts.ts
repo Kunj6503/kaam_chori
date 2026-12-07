@@ -8,6 +8,7 @@ const MINE: Partial<Record<Phase, string[]>> & { default: string[] } = {
     "Friday is near. The microwave already knows it's you.",
     "Heads up: the dust has been told you're coming. It's not scared.",
     "Your turn is loading… 87%… please don't pretend you didn't see this.",
+    "Your turn is coming. \"મને ખબર જ નહોતી\" won't work this time.",
   ],
   open: [
     "The mop has been staring at you since Friday. It's getting personal.",
@@ -15,12 +16,14 @@ const MINE: Partial<Record<Phase, string[]>> & { default: string[] } = {
     "Fun fact: the microwave can't clean itself. We checked. Twice.",
     "Your housemates believe in you. The sink has doubts.",
     "Clean now, brag all week. Skip it, and the group chat brags about you.",
+    "Netflix પછી પણ ચાલશે. The mop won't wait.",
   ],
   "last-day": [
     "It's Monday. The dust bunnies have started a family. Evict them.",
     "Last day! The bin outside is wondering if you moved out.",
     "Tick-tock. Miss today and you get 2 bonus weeks of mop cardio.",
     "Today's forecast: 100% chance of mopping, or 2 penalty weeks. Your call.",
+    "\"કાલે કરીશ\" expired today.",
   ],
   extended: [
     "Extension granted. The admin was kind. The garbage is not.",
@@ -34,6 +37,7 @@ const MINE: Partial<Record<Phase, string[]>> & { default: string[] } = {
   done: [
     "You cleaned! Please frame this moment. And don't touch anything for 6 days.",
     "Legend status unlocked. The microwave sends its regards.",
+    "જોરદાર! Frame this moment. 🫡",
   ],
   late: ["Late, but done. The house forgives you. Mostly."],
   default: ["The house is watching. Lovingly. Mostly."],
@@ -60,7 +64,7 @@ const OTHERS: Partial<Record<Phase, string[]>> & { default: string[] } = {
     "Shoutout to {name}. The sink is sparkling and slightly emotional.",
   ],
   late: ["{name} got there in the end. Applause, at a respectful volume."],
-  default: ["Keep calm and clean on."],
+  default: ["Keep calm and પોતું મારો."],
 };
 
 function hash(text: string) {

@@ -1,10 +1,14 @@
 "use client";
-// Month calendar: only the next turn to be done (this week's, or the next one) has its
-// Fri–Sun shaded. Every other week shows the person's initial on the Saturday, and a check
-// marks the day someone actually cleaned. Tap a day to see who it belongs to.
+// The cleaning calendar, in two views (the phone remembers which one you picked):
+//  • Month: only the next turn to be done has its Fri–Sun shaded. Every other week shows the
+//    person's initial on the Saturday, and a check marks the day someone actually cleaned.
+//  • Stack: one row per turn, in order, with dates and tags (this week, done, penalty, covering…).
+// ⤢ opens it full screen: bigger days, every week we know about, same two views.
 
-import { useMemo, useState } from "react";
-import { addDays, prettyDate } from "@/lib/dates";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { addDays, daysBetween, prettyDate } from "@/lib/dates";
+import Avatar from "./Avatar";
 
 export type CalendarWeek = {
   member_id: number;
@@ -14,7 +18,14 @@ export type CalendarWeek = {
   status?: "done" | "late" | "missed" | "pending";
   done_day?: string | null;
   excused?: boolean;
+  kind?: "regular" | "penalty";
+  swapped?: boolean; //    someone is covering another person's turn
+  slot_name?: string; //   whose turn it originally was
+  deadline?: string; //    the current week's last day (Monday, or the extended day)
 };
+
+type View = "month" | "stack";
+const VIEW_KEY = "calendar-view";
 
 // Soft, distinct colours, picked by member id so everyone keeps theirs
 const COLORS = ["#2e7a64", "#c28a2c", "#7a5fd0", "#d0607a", "#2f8fc2", "#7d8b3a"];
@@ -34,7 +45,7 @@ function monthTitle(first: string) {
   return new Date(first + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
-export default function Calendar({ weeks, today }: { weeks: CalendarWeek[]; today: string }) {
+function MonthView({ weeks, today, big }: { weeks: CalendarWeek[]; today: string; big?: boolean }) {
   const [month, setMonth] = useState(() => monthStart(today));
   const [picked, setPicked] = useState<string | null>(null);
 
@@ -79,7 +90,7 @@ export default function Calendar({ weeks, today }: { weeks: CalendarWeek[]; toda
   }
 
   return (
-    <div className="calendar">
+    <div className={`calendar${big ? " big" : ""}`}>
       <div className="cal-head">
         <button className="cal-nav" aria-label="Previous month" onClick={() => { setMonth(shiftMonth(month, -1)); setPicked(null); }}>‹</button>
         <span className="cal-title">{monthTitle(month)}</span>
@@ -143,5 +154,155 @@ export default function Calendar({ weeks, today }: { weeks: CalendarWeek[]; toda
         ))}
       </div>
     </div>
+  );
+}
+
+// "Fri, Dec 11 – Mon, Dec 14" (or to the extended day)
+function dateRange(w: CalendarWeek) {
+  const end = w.deadline ?? addDays(w.week_start, 3);
+  return `${prettyDate(w.week_start)} – ${prettyDate(end)}`;
+}
+
+function tagsFor(w: CalendarWeek, today: string): { text: string; tone: "" | "good" | "warn" | "bad" | "accent" }[] {
+  const tags: { text: string; tone: "" | "good" | "warn" | "bad" | "accent" }[] = [];
+  if (w.state === "current") tags.push({ text: "This week", tone: "accent" });
+  if (w.state === "past") {
+    if (w.status === "done") tags.push({ text: w.done_day ? `Done ✓ ${prettyDate(w.done_day).split(",")[0]}` : "Done ✓", tone: "good" });
+    if (w.status === "late") tags.push({ text: "Late", tone: "warn" });
+    if (w.status === "missed") tags.push({ text: w.excused ? "Missed, excused" : "Missed", tone: "bad" });
+  }
+  if (w.state === "upcoming") {
+    const weeks = Math.round(daysBetween(today, w.week_start) / 7);
+    tags.push({ text: weeks <= 1 ? "Next" : `In ${weeks} weeks`, tone: "" });
+  }
+  if (w.kind === "penalty") tags.push({ text: "Penalty", tone: "warn" });
+  if (w.swapped && w.slot_name && w.slot_name !== w.name) tags.push({ text: `Covering ${w.slot_name}`, tone: "" });
+  return tags;
+}
+
+const monthOf = (date: string) =>
+  new Date(date + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+
+// One row per turn, oldest at the top, grouped by month
+function StackView({ weeks, today, meId, all, onShowAll }: {
+  weeks: CalendarWeek[]; today: string; meId?: number; all?: boolean; onShowAll?: () => void;
+}) {
+  const sorted = useMemo(() => [...weeks].sort((a, b) => a.week_start.localeCompare(b.week_start)), [weeks]);
+  const focus = sorted.findIndex((w) => w.state !== "past");
+  // In the card: the next 5 turns. Full screen: everything (past weeks first, faded).
+  const shown = all ? sorted : sorted.slice(Math.max(0, focus), Math.max(0, focus) + 5);
+
+  // Full screen: start scrolled to this week, not to the oldest past week
+  useEffect(() => {
+    if (all) document.querySelector(".stack-row.current, .stack-row.upcoming")?.scrollIntoView({ block: "center" });
+  }, [all]);
+
+  return (
+    <div className={`stack${all ? " all" : ""}`}>
+      {shown.length === 0 && <p className="cal-detail">No turns to show yet.</p>}
+      {shown.map((w, i) => {
+        // A month heading above the first turn of each month
+        const month = monthOf(w.week_start);
+        const header = i === 0 || monthOf(shown[i - 1].week_start) !== month ? month : null;
+        return (
+          <div key={w.week_start}>
+            {header && <div className="stack-month">{header}</div>}
+            <div className={`stack-row ${w.state}`} style={{ "--c": colorFor(w.member_id) } as React.CSSProperties}>
+              <span className="stack-line" aria-hidden="true" />
+              <Avatar id={w.member_id} name={w.name} className="tile-avatar small" style={{ background: colorFor(w.member_id) }} />
+              <div className="stack-main">
+                <div className="stack-name">{w.member_id === meId ? `You (${w.name})` : w.name}</div>
+                <div className="stack-dates">{dateRange(w)}</div>
+                <div className="stack-tags">
+                  {tagsFor(w, today).map((t) => (
+                    <span key={t.text} className={`chip ${t.tone === "good" ? "accent" : t.tone === "warn" ? "amber" : t.tone === "bad" ? "rose" : t.tone || "neutral"}`}>{t.text}</span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+      {!all && onShowAll && sorted.length > shown.length && (
+        <button className="btn plain" onClick={onShowAll}>See all {sorted.length} weeks</button>
+      )}
+    </div>
+  );
+}
+
+function ViewSwitch({ view, onChange }: { view: View; onChange: (v: View) => void }) {
+  return (
+    <div className="seg" role="tablist" aria-label="Calendar view">
+      {(["month", "stack"] as const).map((v) => (
+        <button key={v} role="tab" aria-selected={view === v} className={view === v ? "on" : ""} onClick={() => onChange(v)}>
+          {v === "month" ? "Month" : "Stack"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export default function Calendar({ weeks, today, meId }: { weeks: CalendarWeek[]; today: string; meId?: number }) {
+  // The calendar only appears after the schedule loads in the browser, so reading the saved view here is safe
+  const [view, setView] = useState<View>(() =>
+    typeof window !== "undefined" && localStorage.getItem(VIEW_KEY) === "stack" ? "stack" : "month"
+  );
+  const [expanded, setExpanded] = useState(false);
+
+  function choose(v: View) {
+    setView(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      // private mode: just don't remember it
+    }
+  }
+
+  // Full screen: Escape closes it, and the page behind doesn't scroll
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setExpanded(false);
+    document.addEventListener("keydown", onKey);
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = before;
+    };
+  }, [expanded]);
+
+  return (
+    <>
+      <div className="cal-bar">
+        <ViewSwitch view={view} onChange={choose} />
+        <button className="cal-expand" onClick={() => setExpanded(true)} aria-label="Open the calendar full screen">⤢</button>
+      </div>
+      {view === "month" ? (
+        <MonthView weeks={weeks} today={today} />
+      ) : (
+        <StackView weeks={weeks} today={today} meId={meId} onShowAll={() => setExpanded(true)} />
+      )}
+
+      {/* Rendered on <body>, so no card or animation around it can squeeze the full-screen view */}
+      {expanded && createPortal(
+        <div className="cal-full" role="dialog" aria-modal="true" aria-label="Calendar">
+          <div className="cal-full-head">
+            <h2 className="cal-full-title">Calendar</h2>
+            <button className="cal-close" onClick={() => setExpanded(false)} aria-label="Close">✕</button>
+          </div>
+          <div className="cal-full-bar">
+            <ViewSwitch view={view} onChange={choose} />
+          </div>
+          <div className="cal-full-body">
+            {view === "month" ? (
+              <MonthView weeks={weeks} today={today} big />
+            ) : (
+              <StackView weeks={weeks} today={today} meId={meId} all />
+            )}
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import PageTransition, { BACK } from "@/components/PageTransition";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -91,8 +92,9 @@ export default function BoardPage() {
   }
 
   return (
+    <PageTransition>
     <main className="page">
-      <Link className="back" href="/">‹ Cleaning</Link>
+      <Link className="back" transitionTypes={BACK} href="/">‹ Cleaning</Link>
       <header className="topbar">
         <div>
           <h1 className="large-title">Board</h1>
@@ -181,5 +183,6 @@ export default function BoardPage() {
         </article>
       ))}
     </main>
+    </PageTransition>
   );
 }

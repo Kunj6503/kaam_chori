@@ -136,3 +136,8 @@ CREATE TABLE IF NOT EXISTS auth_tokens (
   used_at    TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Profile pictures: a small square image (WebP, 256×256, no hidden photo data like GPS), stored right here.
+-- avatar_version goes up on every change, so phones fetch the new picture instead of a cached old one.
+ALTER TABLE members ADD COLUMN IF NOT EXISTS avatar         BYTEA;
+ALTER TABLE members ADD COLUMN IF NOT EXISTS avatar_version INT NOT NULL DEFAULT 0;
