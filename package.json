@@ -1,0 +1,35 @@
+{
+  "name": "cleaning-schedule-app",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "db:setup": "node scripts/setup-db.mjs",
+    "db:reset": "node scripts/reset-db.mjs",
+    "invite": "node scripts/invite.mjs",
+    "icons": "node scripts/make-icons.mjs",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "dotenv": "^18.0.10",
+    "next": "16.5.0",
+    "nodemailer": "^10.6.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "web-push": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.0",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

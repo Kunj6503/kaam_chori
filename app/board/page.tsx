@@ -1,0 +1,185 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { prettyDate } from "@/lib/dates";
+
+type Reply = { id: number; body: string; created_day: string };
+type Note = {
+  id: number;
+  kind: "request" | "feedback";
+  body: string;
+  resolved: boolean;
+  created_day: string;
+  week_start: string | null;
+  week_name: string | null;
+  replies: Reply[];
+};
+type Week = { id: number; week_start: string; name: string };
+
+export default function BoardPage() {
+  const router = useRouter();
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [weeks, setWeeks] = useState<Week[]>([]);
+  const [kind, setKind] = useState<"request" | "feedback">("request");
+  const [turnId, setTurnId] = useState("");
+  const [body, setBody] = useState("");
+  const [replyText, setReplyText] = useState<Record<number, string>>({});
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    const meRes = await fetch("/api/me");
+    if (meRes.status === 401) {
+      router.replace("/login");
+      return;
+    }
+    setIsAdmin((await meRes.json()).member.is_admin);
+    const res = await fetch("/api/notes");
+    const data = await res.json();
+    if (!res.ok) {
+      setError(data.error);
+      return;
+    }
+    setNotes(data.notes);
+    setWeeks(data.weeks);
+  }, [router]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    load();
+  }, [load]);
+
+  async function send(path: string, method: string, payload?: object) {
+    setBusy(true);
+    setError("");
+    const res = await fetch(path, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: payload ? JSON.stringify(payload) : undefined,
+    });
+    const data = await res.json();
+    setBusy(false);
+    if (!res.ok) {
+      setError(data.error);
+      return false;
+    }
+    await load();
+    return true;
+  }
+
+  async function post(event: React.FormEvent) {
+    event.preventDefault();
+    const ok = await send("/api/notes", "POST", { kind, body, turnId: Number(turnId) || undefined });
+    if (ok) {
+      setBody("");
+      setTurnId("");
+    }
+  }
+
+  async function reply(noteId: number) {
+    const ok = await send(`/api/notes/${noteId}/replies`, "POST", { body: replyText[noteId] ?? "" });
+    if (ok) setReplyText({ ...replyText, [noteId]: "" });
+  }
+
+  function remove(noteId: number) {
+    if (window.confirm("Remove this post for everyone? This can't be undone.")) {
+      send(`/api/notes/${noteId}`, "DELETE");
+    }
+  }
+
+  return (
+    <main className="page">
+      <Link className="back" href="/">‹ Cleaning</Link>
+      <header className="topbar">
+        <div>
+          <h1 className="large-title">Board</h1>
+          <p className="subtitle">Nobody can see who wrote a post or reply. Not even the admin.</p>
+        </div>
+      </header>
+
+      {error && <p className="notice error">{error}</p>}
+
+      <form onSubmit={post} className="hero">
+        <div className="segmented" role="tablist">
+          <button type="button" className={kind === "request" ? "on" : ""} onClick={() => setKind("request")}>
+            Request
+          </button>
+          <button type="button" className={kind === "feedback" ? "on" : ""} onClick={() => setKind("feedback")}>
+            Cleaning feedback
+          </button>
+        </div>
+        {kind === "feedback" && (
+          <select className="input" value={turnId} onChange={(e) => setTurnId(e.target.value)} style={{ marginTop: 12 }}>
+            <option value="">Which week?</option>
+            {weeks.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name}, {prettyDate(w.week_start)}
+              </option>
+            ))}
+          </select>
+        )}
+        <textarea
+          className="input"
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          maxLength={1000}
+          rows={3}
+          style={{ marginTop: 12 }}
+          placeholder={kind === "feedback" ? "The sink wasn't cleaned properly" : "Can we not leave dishes overnight?"}
+        />
+        <button className="btn" type="submit" disabled={busy || !body.trim()}>
+          Post anonymously
+        </button>
+      </form>
+
+      {notes.length === 0 && <p className="section-foot">No posts yet. Requests and feedback show up here.</p>}
+
+      {notes.map((n) => (
+        <article key={n.id} className={`note ${n.resolved ? "resolved" : ""}`}>
+          <div className="note-meta">
+            <span className={`chip ${n.kind === "feedback" ? "amber" : "accent"}`} style={{ marginLeft: 0 }}>
+              {n.kind === "feedback" ? "Feedback" : "Request"}
+            </span>
+            {n.resolved && <span className="chip neutral">Sorted</span>}
+            <span style={{ marginLeft: 8 }}>{prettyDate(n.created_day)}</span>
+          </div>
+          {n.week_start && <div className="note-meta" style={{ marginTop: 6 }}>About {n.week_name}&apos;s week of {prettyDate(n.week_start)}</div>}
+          <p className="note-body">{n.body}</p>
+
+          {n.replies.map((r) => (
+            <p key={r.id} className="reply">
+              {r.body}
+              <small>{prettyDate(r.created_day)}</small>
+            </p>
+          ))}
+
+          <div className="inline">
+            <input
+              className="input"
+              value={replyText[n.id] ?? ""}
+              onChange={(e) => setReplyText({ ...replyText, [n.id]: e.target.value })}
+              maxLength={1000}
+              placeholder="Reply anonymously"
+            />
+            <button className="btn small" disabled={busy || !(replyText[n.id] ?? "").trim()} onClick={() => reply(n.id)}>
+              Reply
+            </button>
+          </div>
+          <div className="note-actions">
+            <button className="link" disabled={busy} onClick={() => send(`/api/notes/${n.id}/resolve`, "POST", { resolved: !n.resolved })}>
+              {n.resolved ? "Reopen" : "Mark as sorted"}
+            </button>
+            {isAdmin && (
+              <button className="link danger" disabled={busy} onClick={() => remove(n.id)}>
+                Remove
+              </button>
+            )}
+          </div>
+        </article>
+      ))}
+    </main>
+  );
+}

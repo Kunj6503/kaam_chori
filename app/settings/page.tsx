@@ -1,0 +1,191 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { api } from "@/lib/client";
+import { prettyDate } from "@/lib/dates";
+import { colorFor } from "@/components/Calendar";
+import ReminderToggle from "@/components/ReminderToggle";
+import InstallRow from "@/components/InstallRow";
+import AppearanceRow from "@/components/AppearanceRow";
+import ChangePassword from "@/components/ChangePassword";
+import SetupAccount from "@/components/SetupAccount";
+import InviteHousemates from "@/components/InviteHousemates";
+import ConfirmSheet, { type ConfirmRequest } from "@/components/ConfirmSheet";
+import { resetTour } from "@/components/Tour";
+
+type Profile = {
+  member: { id: number; name: string; is_admin: boolean };
+  account: { email: string | null; has_password: boolean };
+  stats: { cleaned: number; on_time: number; late: number; missed: number; streak: number };
+};
+
+export default function SettingsPage() {
+  const router = useRouter();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [nextTurn, setNextTurn] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [confirming, setConfirming] = useState<ConfirmRequest | null>(null);
+
+  const [reload, setReload] = useState(0); // bump to load the profile again
+
+  useEffect(() => {
+    async function load() {
+      const res = await api<Profile>("/api/me/profile");
+      if (!res.ok) {
+        if (res.status === 401) router.replace("/login");
+        else setError(res.error);
+        return;
+      }
+      setProfile(res.data);
+      // When is my next turn? (this week's, or the next one in the schedule)
+      const cur = await api<{
+        current: { member_id: number; week_start: string; status: string };
+        upcoming: { member_id: number; week_start: string }[];
+      }>("/api/turns/current");
+      if (cur.ok) {
+        const mine =
+          cur.data.current.member_id === res.data.member.id && cur.data.current.status === "pending"
+            ? cur.data.current.week_start
+            : cur.data.upcoming.find((w) => w.member_id === res.data.member.id)?.week_start;
+        setNextTurn(mine ?? null);
+      }
+    }
+    load();
+  }, [router, reload]);
+
+  async function logOut() {
+    await api("/api/logout", { body: {} });
+    router.replace("/login");
+  }
+
+  const p = profile;
+  const onTimeRate = p && p.stats.cleaned > 0 ? Math.round((p.stats.on_time / p.stats.cleaned) * 100) : null;
+
+  return (
+    <main className="page">
+      <Link className="back" href="/">‹ Cleaning</Link>
+      <header className="topbar">
+        <h1 className="large-title">Settings</h1>
+      </header>
+
+      {error && <p className="notice error" role="alert">{error}</p>}
+      {!p && !error && <div className="skeleton hero-skel" aria-busy="true" />}
+
+      {p && (
+        <section className="profile-card">
+          <span className="profile-avatar" style={{ background: colorFor(p.member.id) }}>{p.member.name.slice(0, 1)}</span>
+          <div className="profile-name">{p.member.name}</div>
+          <div className="profile-role">
+            {p.member.is_admin ? "Admin" : "Housemate"}
+            {nextTurn && <> · Next turn {prettyDate(nextTurn)}</>}
+          </div>
+          <div className="stats">
+            <div className="stat">
+              <b>{p.stats.cleaned}</b>
+              <span>Weeks cleaned</span>
+            </div>
+            <div className="stat">
+              <b>{onTimeRate === null ? "–" : `${onTimeRate}%`}</b>
+              <span>On time</span>
+            </div>
+            <div className="stat">
+              <b>{p.stats.streak > 0 ? `🔥 ${p.stats.streak}` : "0"}</b>
+              <span>Your streak</span>
+            </div>
+          </div>
+          {p.stats.missed > 0 && <p className="section-foot" style={{ textAlign: "center" }}>{p.stats.missed} missed so far. Every week is a fresh start.</p>}
+        </section>
+      )}
+
+      <section className="section">
+        <h3 className="section-title">Account</h3>
+        <div className="group">
+          {p && !p.account.has_password && <SetupAccount email={p.account.email} onDone={() => setReload((n) => n + 1)} />}
+          {p?.account.has_password && (
+            <>
+              <div className="row">
+                <span className="row-icon">✉️</span>
+                <div className="row-main">
+                  <div className="row-title">Email</div>
+                  <div className="row-sub">{p.account.email}</div>
+                </div>
+              </div>
+              <ChangePassword />
+            </>
+          )}
+        </div>
+      </section>
+
+      <section className="section">
+        <h3 className="section-title">App</h3>
+        <div className="group">
+          <InstallRow />
+          <ReminderToggle />
+          <AppearanceRow />
+          {p && (
+            <button
+              className="row tappable"
+              onClick={() => {
+                resetTour(p.member.id);
+                router.push("/");
+              }}
+            >
+              <span className="row-icon">✨</span>
+              <span className="row-main row-title">Show the intro again</span>
+              <span className="chevron">›</span>
+            </button>
+          )}
+        </div>
+      </section>
+
+      {p?.member.is_admin && (
+        <section className="section">
+          <h3 className="section-title">Invite housemates</h3>
+          <div className="group">
+            <InviteHousemates />
+          </div>
+          <p className="section-foot">They get an email with a one-time link (7 days) to choose their own password. Only you see this.</p>
+        </section>
+      )}
+
+      {p?.member.is_admin && (
+        <section className="section">
+          <h3 className="section-title">House</h3>
+          <div className="group">
+            <Link href="/admin" className="row tappable">
+              <span className="row-icon">🏠</span>
+              <div className="row-main">
+                <div className="row-title">House settings</div>
+                <div className="row-sub">Address, add or remove housemates, rotation order</div>
+              </div>
+              <span className="chevron">›</span>
+            </Link>
+          </div>
+        </section>
+      )}
+
+      <section className="section">
+        <div className="group">
+          <button
+            className="row tappable destructive"
+            onClick={() =>
+              setConfirming({
+                title: "Log out?",
+                message: "You'll need your email and password to sign in again on this phone.",
+                confirmLabel: "Log out",
+                destructive: true,
+                onConfirm: logOut,
+              })
+            }
+          >
+            <span className="row-main row-title">Log out</span>
+          </button>
+        </div>
+      </section>
+
+      <ConfirmSheet request={confirming} onClose={() => setConfirming(null)} />
+    </main>
+  );
+}
