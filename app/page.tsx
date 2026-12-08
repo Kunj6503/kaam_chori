@@ -602,7 +602,8 @@ export default function Home() {
                         Extend to {prettyDate(extendTo)}
                       </button>
                     )}
-                    {current.extended_until && (
+                    {/* After Tuesday, removing it would mark the week missed at once, so only another day can be picked */}
+                    {current.extended_until && today <= addDays(current.week_start, 4) && (
                       <button
                         className="btn danger"
                         disabled={busy}
