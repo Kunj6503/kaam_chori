@@ -38,8 +38,8 @@ type State = "loading" | "unsupported" | "install-first" | "off" | "on" | "block
 
 // Where to turn notifications back on, per device
 function unblockHint(isIOS: boolean, installed: boolean): string {
-  if (isIOS) return "Allow in Settings › Notifications › Cleaning.";
-  if (installed) return "Blocked. Allow in your phone's Settings › Apps › Cleaning › Notifications.";
+  if (isIOS) return "Allow in Settings › Notifications › Kaam Chori.";
+  if (installed) return "Blocked. Allow in your phone's Settings › Apps › Kaam Chori › Notifications.";
   return "Blocked. In Chrome, tap the icon left of the address › Permissions › Notifications › Allow.";
 }
 

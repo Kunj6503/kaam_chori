@@ -38,7 +38,7 @@ export default function InstallRow() {
         <div className="row-main">
           <div className="row-title">Open with one tap</div>
           <div className="row-sub">
-            Tap {where}, then <b>Add to Home Screen</b>. Open Cleaning from that icon and log in once there.
+            Tap {where}, then <b>Add to Home Screen</b>. Open Kaam Chori from that icon and log in once there.
           </div>
         </div>
       </div>
@@ -60,7 +60,7 @@ export default function InstallRow() {
       <span className="row-icon">📲</span>
       <div className="row-main">
         <div className="row-title">Install app</div>
-        <div className="row-sub">Adds Cleaning to your home screen, opens full screen.</div>
+        <div className="row-sub">Adds Kaam Chori to your home screen, opens full screen.</div>
       </div>
       <span className="chevron">›</span>
     </button>
