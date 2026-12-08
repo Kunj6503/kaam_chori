@@ -163,7 +163,8 @@ function dateRange(w: CalendarWeek) {
   return `${prettyDate(w.week_start)} – ${prettyDate(end)}`;
 }
 
-function tagsFor(w: CalendarWeek, today: string): { text: string; tone: "" | "good" | "warn" | "bad" | "accent" }[] {
+// isNext: the first upcoming turn (only that one is called "Next")
+function tagsFor(w: CalendarWeek, today: string, isNext: boolean): { text: string; tone: "" | "good" | "warn" | "bad" | "accent" }[] {
   const tags: { text: string; tone: "" | "good" | "warn" | "bad" | "accent" }[] = [];
   if (w.state === "current") tags.push({ text: "This week", tone: "accent" });
   if (w.state === "past") {
@@ -172,8 +173,8 @@ function tagsFor(w: CalendarWeek, today: string): { text: string; tone: "" | "go
     if (w.status === "missed") tags.push({ text: w.excused ? "Missed, excused" : "Missed", tone: "bad" });
   }
   if (w.state === "upcoming") {
-    const weeks = Math.round(daysBetween(today, w.week_start) / 7);
-    tags.push({ text: weeks <= 1 ? "Next" : `In ${weeks} weeks`, tone: "" });
+    const weeks = Math.max(2, Math.ceil(daysBetween(today, w.week_start) / 7));
+    tags.push({ text: isNext ? "Next" : `In ${weeks} weeks`, tone: "" });
   }
   if (w.kind === "penalty") tags.push({ text: "Penalty", tone: "warn" });
   if (w.swapped && w.slot_name && w.slot_name !== w.name) tags.push({ text: `Covering ${w.slot_name}`, tone: "" });
@@ -189,6 +190,7 @@ function StackView({ weeks, today, meId, all, onShowAll }: {
 }) {
   const sorted = useMemo(() => [...weeks].sort((a, b) => a.week_start.localeCompare(b.week_start)), [weeks]);
   const focus = sorted.findIndex((w) => w.state !== "past");
+  const nextUp = sorted.find((w) => w.state === "upcoming");
   // In the card: the next 5 turns. Full screen: everything (past weeks first, faded).
   const shown = all ? sorted : sorted.slice(Math.max(0, focus), Math.max(0, focus) + 5);
 
@@ -214,7 +216,7 @@ function StackView({ weeks, today, meId, all, onShowAll }: {
                 <div className="stack-name">{w.member_id === meId ? `You (${w.name})` : w.name}</div>
                 <div className="stack-dates">{dateRange(w)}</div>
                 <div className="stack-tags">
-                  {tagsFor(w, today).map((t) => (
+                  {tagsFor(w, today, w === nextUp).map((t) => (
                     <span key={t.text} className={`chip ${t.tone === "good" ? "accent" : t.tone === "warn" ? "amber" : t.tone === "bad" ? "rose" : t.tone || "neutral"}`}>{t.text}</span>
                   ))}
                 </div>
