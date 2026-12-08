@@ -80,10 +80,10 @@ export async function POST(request: Request) {
       await sendToMembers([week.member_id], {
         title: `💬 Anonymous feedback on your cleaning (${prettyDate(week.week_start)})`,
         body: preview,
-      }, { anonymous: true });
+      }, { anonymous: true, noteId: inserted[0].id });
     }
   } else {
-    await sendToEveryone({ title: "💬 New anonymous request", body: preview }, me.id, { anonymous: true });
+    await sendToEveryone({ title: "💬 New anonymous request", body: preview }, me.id, { anonymous: true, noteId: inserted[0].id });
   }
 
   return Response.json({ note: { id: inserted[0].id } });

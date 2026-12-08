@@ -141,3 +141,6 @@ CREATE TABLE IF NOT EXISTS auth_tokens (
 -- avatar_version goes up on every change, so phones fetch the new picture instead of a cached old one.
 ALTER TABLE members ADD COLUMN IF NOT EXISTS avatar         BYTEA;
 ALTER TABLE members ADD COLUMN IF NOT EXISTS avatar_version INT NOT NULL DEFAULT 0;
+
+-- Updates about a board post point at it, so removing the post (admin) removes them from everyone's feed
+ALTER TABLE activity ADD COLUMN IF NOT EXISTS note_id INT REFERENCES notes(id) ON DELETE CASCADE;
