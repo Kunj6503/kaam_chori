@@ -6,9 +6,7 @@ import { getSessionMember } from "@/lib/session";
 import { todayInHouse, prettyDate } from "@/lib/dates";
 import { getPhase, type TurnStatus } from "@/lib/rotation";
 import { sendToMembers } from "@/lib/push";
-import { applySwap } from "@/lib/swaps";
-
-const CAN_SWAP = ["upcoming", "open", "last-day"];
+import { applySwap, SWAP_PHASES } from "@/lib/swaps";
 
 export async function POST(request: Request) {
   const me = await getSessionMember();
@@ -34,7 +32,7 @@ export async function POST(request: Request) {
   if (turn.kind === "penalty") {
     return Response.json({ error: "Penalty weeks can't be swapped" }, { status: 400 });
   }
-  if (!CAN_SWAP.includes(getPhase(turn, todayInHouse()))) {
+  if (!SWAP_PHASES.includes(getPhase(turn, todayInHouse()))) {
     return Response.json({ error: "This week can't be swapped anymore" }, { status: 400 });
   }
   if (toMemberId === turn.member_id) {

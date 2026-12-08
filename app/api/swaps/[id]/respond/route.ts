@@ -4,7 +4,9 @@ import { sql } from "@/lib/db";
 import { getSessionMember } from "@/lib/session";
 import { prettyDate } from "@/lib/dates";
 import { sendToMembers } from "@/lib/push";
-import { applySwap } from "@/lib/swaps";
+import { applySwap, SWAP_PHASES } from "@/lib/swaps";
+import { todayInHouse } from "@/lib/dates";
+import { getPhase } from "@/lib/rotation";
 
 export async function POST(request: Request, ctx: RouteContext<"/api/swaps/[id]/respond">) {
   const me = await getSessionMember();
@@ -17,7 +19,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/swaps/[id]/
   const rows = await sql`
     SELECT r.id, r.turn_id, r.from_member_id, r.to_member_id, r.status,
            f.name AS from_name, t2.name AS to_name,
-           t.member_id AS turn_member_id, t.status AS turn_status, t.week_start::text AS week_start
+           t.member_id AS turn_member_id, t.status AS turn_status, t.week_start::text AS week_start,
+           t.extended_until::text AS extended_until, t.kind AS turn_kind
     FROM swap_requests r
     JOIN members f ON f.id = r.from_member_id
     JOIN members t2 ON t2.id = r.to_member_id
@@ -45,6 +48,13 @@ export async function POST(request: Request, ctx: RouteContext<"/api/swaps/[id]/
   if (req.turn_status !== "pending" || req.turn_member_id !== req.from_member_id) {
     await sql`UPDATE swap_requests SET status = 'cancelled' WHERE id = ${req.id}`;
     return Response.json({ error: "This week has already changed, so the swap was cancelled" }, { status: 409 });
+  }
+
+  // Same deadline as asking: no swaps after Monday (and never on a penalty week)
+  const phase = getPhase({ week_start: req.week_start, status: req.turn_status, extended_until: req.extended_until }, todayInHouse());
+  if (req.turn_kind === "penalty" || !SWAP_PHASES.includes(phase)) {
+    await sql`UPDATE swap_requests SET status = 'cancelled' WHERE id = ${req.id}`;
+    return Response.json({ error: "Too late to swap: swaps close after Monday, so the request was cancelled" }, { status: 409 });
   }
 
   const ok = await applySwap(req.turn_id, req.from_member_id, req.to_member_id);
