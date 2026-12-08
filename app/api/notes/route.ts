@@ -58,9 +58,13 @@ export async function POST(request: Request) {
   type Week = { id: number; member_id: number; week_start: string };
   let week: Week | null = null;
   if (kind === "feedback") {
+    const turnId = Number(data?.turnId);
+    if (!Number.isSafeInteger(turnId) || turnId <= 0) {
+      return Response.json({ error: "Pick which cleaning week" }, { status: 400 });
+    }
     const rows = await sql`
       SELECT id, member_id, week_start::text AS week_start FROM turns
-      WHERE id = ${Number(data?.turnId)} AND status IN ('done', 'late')`;
+      WHERE id = ${turnId} AND status IN ('done', 'late')`;
     week = (rows[0] as Week | undefined) ?? null;
     if (!week) return Response.json({ error: "Pick which cleaning week" }, { status: 400 });
   }

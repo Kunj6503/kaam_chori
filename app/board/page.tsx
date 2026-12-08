@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { prettyDate } from "@/lib/dates";
+import { api } from "@/lib/client";
 
 type Reply = { id: number; body: string; created_day: string };
 type Note = {
@@ -32,20 +33,21 @@ export default function BoardPage() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const meRes = await fetch("/api/me");
-    if (meRes.status === 401) {
-      router.replace("/login");
+    // api() never throws: no connection or a server error comes back as a readable message
+    const meRes = await api<{ member: { is_admin: boolean } }>("/api/me");
+    if (!meRes.ok) {
+      if (meRes.status === 401) router.replace("/login");
+      else setError(meRes.error);
       return;
     }
-    setIsAdmin((await meRes.json()).member.is_admin);
-    const res = await fetch("/api/notes");
-    const data = await res.json();
+    setIsAdmin(meRes.data.member.is_admin);
+    const res = await api<{ notes: Note[]; weeks: Week[] }>("/api/notes");
     if (!res.ok) {
-      setError(data.error);
+      setError(res.error);
       return;
     }
-    setNotes(data.notes);
-    setWeeks(data.weeks);
+    setNotes(res.data.notes);
+    setWeeks(res.data.weeks);
   }, [router]);
 
   useEffect(() => {
@@ -56,15 +58,10 @@ export default function BoardPage() {
   async function send(path: string, method: string, payload?: object) {
     setBusy(true);
     setError("");
-    const res = await fetch(path, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: payload ? JSON.stringify(payload) : undefined,
-    });
-    const data = await res.json();
-    setBusy(false);
+    const res = await api(path, { method, body: payload });
+    setBusy(false); // always, even when the request failed, so the buttons come back
     if (!res.ok) {
-      setError(data.error);
+      setError(res.error);
       return false;
     }
     await load();
@@ -102,7 +99,7 @@ export default function BoardPage() {
         </div>
       </header>
 
-      {error && <p className="notice error">{error}</p>}
+      {error && <p className="notice error" role="alert">{error}</p>}
 
       <form onSubmit={post} className="hero">
         <div className="segmented" role="tablist">
@@ -132,7 +129,7 @@ export default function BoardPage() {
           style={{ marginTop: 12 }}
           placeholder={kind === "feedback" ? "The sink wasn't cleaned properly" : "Can we not leave dishes overnight?"}
         />
-        <button className="btn" type="submit" disabled={busy || !body.trim()}>
+        <button className="btn" type="submit" disabled={busy || !body.trim() || (kind === "feedback" && !turnId)}>
           Post anonymously
         </button>
       </form>
