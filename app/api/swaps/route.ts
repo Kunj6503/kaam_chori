@@ -1,7 +1,7 @@
 // POST /api/swaps  body: { turnId, toMemberId } → ask someone to take this week.
 // If they accept, they clean this week and the asker takes their next turn.
 // Admin only: add "now": true to swap straight away without asking (e.g. when someone asked in person).
-import { sql } from "@/lib/db";
+import { sql, transaction, LOCK } from "@/lib/db";
 import { getSessionMember } from "@/lib/session";
 import { todayInHouse, prettyDate } from "@/lib/dates";
 import { getPhase, type TurnStatus } from "@/lib/rotation";
@@ -50,12 +50,17 @@ export async function POST(request: Request) {
     return Response.json({ swapped: { to_name: target.name } });
   }
 
-  // Only one open request per week: replace any older one
-  await sql`UPDATE swap_requests SET status = 'cancelled' WHERE turn_id = ${turn.id} AND status = 'pending'`;
-  const inserted = await sql`
-    INSERT INTO swap_requests (turn_id, from_member_id, to_member_id)
-    VALUES (${turn.id}, ${turn.member_id}, ${target.id})
-    RETURNING id`;
+  // Only one open request per week: replace any older one. Locked per week and done in one
+  // transaction, so two requests sent at the same moment can't both stay open.
+  const results = await transaction([
+    sql`SELECT pg_advisory_xact_lock(${LOCK.swapRequests}, ${turn.id})`,
+    sql`UPDATE swap_requests SET status = 'cancelled' WHERE turn_id = ${turn.id} AND status = 'pending'`,
+    sql`
+      INSERT INTO swap_requests (turn_id, from_member_id, to_member_id)
+      VALUES (${turn.id}, ${turn.member_id}, ${target.id})
+      RETURNING id`,
+  ]);
+  const inserted = results[2] as { id: number }[];
 
   await sendToMembers([target.id], {
     title: `🔁 ${turn.name} asks you to swap`,
