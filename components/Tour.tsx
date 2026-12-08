@@ -1,7 +1,7 @@
 "use client";
 // First-time intro: a few friendly steps explaining how the app works.
 // Shown once per person on each phone; "Show the intro again" in Settings brings it back.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export const tourKey = (memberId: number) => `tour-done-${memberId}`;
 
@@ -11,6 +11,12 @@ export function tourDone(memberId: number): boolean {
   } catch {
     return true; // storage blocked: don't keep showing it
   }
+}
+
+function markTourDone(memberId: number) {
+  try {
+    localStorage.setItem(tourKey(memberId), "1");
+  } catch {}
 }
 
 export function resetTour(memberId: number) {
@@ -73,11 +79,20 @@ export default function Tour({
   const last = index === steps.length - 1;
 
   function finish() {
-    try {
-      localStorage.setItem(tourKey(memberId), "1");
-    } catch {}
+    markTourDone(memberId);
     onDone();
   }
+
+  // Escape works like Skip (keyboard users)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      markTourDone(memberId);
+      onDone();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [memberId, onDone]);
 
   return (
     <div className="tour-backdrop" role="dialog" aria-modal="true" aria-labelledby="tour-title">
@@ -91,7 +106,7 @@ export default function Tour({
             <span key={i} className={i === index ? "on" : ""} />
           ))}
         </div>
-        <button className="btn dark" onClick={() => (last ? finish() : setIndex(index + 1))}>
+        <button className="btn dark" autoFocus onClick={() => (last ? finish() : setIndex(index + 1))}>
           {last ? "Let's go" : "Next"}
         </button>
         {index > 0 && (

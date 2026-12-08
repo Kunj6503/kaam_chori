@@ -1,5 +1,6 @@
 "use client";
 // iOS-style confirmation sheet for actions with consequences.
+import { useEffect } from "react";
 
 export type ConfirmRequest = {
   title: string;
@@ -10,6 +11,14 @@ export type ConfirmRequest = {
 };
 
 export default function ConfirmSheet({ request, onClose }: { request: ConfirmRequest | null; onClose: () => void }) {
+  // Escape works like Cancel (keyboard users)
+  useEffect(() => {
+    if (!request) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [request, onClose]);
+
   if (!request) return null;
   return (
     <div className="sheet-backdrop" onClick={onClose} role="presentation">

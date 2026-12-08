@@ -102,7 +102,7 @@ function MonthView({ weeks, today, big }: { weeks: CalendarWeek[]; today: string
         <span className="cal-title">{monthTitle(month)}</span>
         <button className="cal-nav" aria-label="Next month" onClick={() => { setMonth(shiftMonth(month, 1)); setPicked(null); }}>›</button>
       </div>
-      <div className="cal-grid" role="grid">
+      <div className="cal-grid">
         {WEEKDAYS.map((d) => (
           <span key={d} className="cal-weekday">{d}</span>
         ))}
@@ -296,7 +296,8 @@ export default function Calendar({ weeks, today, meId }: { weeks: CalendarWeek[]
         <div className="cal-full" role="dialog" aria-modal="true" aria-label="Calendar">
           <div className="cal-full-head">
             <h2 className="cal-full-title">Calendar</h2>
-            <button className="cal-close" onClick={() => setExpanded(false)} aria-label="Close">✕</button>
+            {/* Focus starts inside the full-screen view, so keyboard and screen-reader users land in it */}
+            <button className="cal-close" autoFocus onClick={() => setExpanded(false)} aria-label="Close">✕</button>
           </div>
           <div className="cal-full-bar">
             <ViewSwitch view={view} onChange={choose} />

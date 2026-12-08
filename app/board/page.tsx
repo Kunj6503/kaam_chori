@@ -102,11 +102,12 @@ export default function BoardPage() {
       {error && <p className="notice error" role="alert">{error}</p>}
 
       <form onSubmit={post} className="hero">
-        <div className="segmented" role="tablist">
-          <button type="button" className={kind === "request" ? "on" : ""} onClick={() => setKind("request")}>
+        {/* Two toggle buttons (only one is on), announced as pressed / not pressed */}
+        <div className="segmented" role="group" aria-label="What are you posting?">
+          <button type="button" aria-pressed={kind === "request"} className={kind === "request" ? "on" : ""} onClick={() => setKind("request")}>
             Request
           </button>
-          <button type="button" className={kind === "feedback" ? "on" : ""} onClick={() => setKind("feedback")}>
+          <button type="button" aria-pressed={kind === "feedback"} className={kind === "feedback" ? "on" : ""} onClick={() => setKind("feedback")}>
             Cleaning feedback
           </button>
         </div>
