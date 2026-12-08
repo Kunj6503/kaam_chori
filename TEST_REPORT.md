@@ -2,6 +2,8 @@
 
 **Date:** Dec 8, 2026 · **Tested against:** a Neon **test branch**, never the real database · **Spec:** `PROJECT_GUIDE.md`
 
+> **Fix status (Dec 8, 2026): all 33 bugs are fixed** on branch `fix/test-report-bugs`, one commit per bug ("Fix BUG-NN: …"). Each fix was re-tested against the test branch: parallel API calls for the race bugs, the browser for the screen bugs, and axe (0 issues on every page, light and dark) for BUG-29. `npm test`, lint and `next build` pass. The guide differences are fixed in `PROJECT_GUIDE.md`. **Before deploying:** run `npm run db:setup` once on the real database (new `activity.note_id` column, BUG-14). The rest of this report is kept as it was found.
+
 **How it was tested.** The app ran from a copy of the project in a temp folder, on its own ports (3100 in dev mode, 3101 as a production build), with push sending and email switched off. All test accounts used `@example.com` addresses, so nothing reached your housemates. Four kinds of tests:
 - About 400 API calls made by test scripts.
 - Real browser walkthroughs, using Chromium at desktop size and Chromium and WebKit (Safari's engine) at iPhone 13 size, in light and dark.
