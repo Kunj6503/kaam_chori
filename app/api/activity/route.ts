@@ -1,7 +1,8 @@
-// GET /api/activity → your 40 most recent updates (swaps, cleaning done, penalties, ...) and how many are new
+// GET /api/activity → your 100 most recent updates (swaps, cleaning done, penalties, ...) and how many are new
 import { connection } from "next/server";
 import { sql } from "@/lib/db";
 import { getSessionMember } from "@/lib/session";
+import { unreadCount } from "@/lib/activity";
 
 export async function GET() {
   await connection();
@@ -19,10 +20,10 @@ export async function GET() {
     FROM activity
     WHERE (member_id IS NULL AND except_member_id IS DISTINCT FROM ${me.id}) OR member_id = ${me.id}
     ORDER BY id DESC
-    LIMIT 40`;
+    LIMIT 100`;
 
   return Response.json({
     items: items.map((i) => ({ ...i, unread: i.id > lastSeen })),
-    unread: items.filter((i) => i.id > lastSeen).length,
+    unread: await unreadCount(me.id), // the same number as the bell badge, even past the 100 shown
   });
 }
