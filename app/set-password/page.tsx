@@ -5,7 +5,7 @@
 import PageTransition from "@/components/PageTransition";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import PasswordInput from "@/components/PasswordInput";
 import { api } from "@/lib/client";
 import { MIN_PASSWORD } from "@/lib/password-rules";
@@ -13,7 +13,6 @@ import { MIN_PASSWORD } from "@/lib/password-rules";
 type LinkInfo = { kind: "invite" | "reset"; name: string; email: string };
 
 function SetPasswordForm() {
-  const router = useRouter();
   const token = useSearchParams().get("token") ?? "";
   const [info, setInfo] = useState<LinkInfo | null>(null);
   const [linkError, setLinkError] = useState("");
@@ -43,7 +42,7 @@ function SetPasswordForm() {
       setError(res.error);
       return;
     }
-    router.replace("/");
+    window.location.replace("/"); // full page load: a clean start for the person who just signed in
   }
 
   if (linkError) {

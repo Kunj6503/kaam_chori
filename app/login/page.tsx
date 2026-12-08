@@ -3,12 +3,10 @@
 import PageTransition, { FORWARD } from "@/components/PageTransition";
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import PasswordInput from "@/components/PasswordInput";
 import { api } from "@/lib/client";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -25,7 +23,8 @@ export default function LoginPage() {
       setPassword("");
       return;
     }
-    router.replace("/");
+    // A full page load, not an in-app switch: nothing from a previous person stays in memory
+    window.location.replace("/");
   }
 
   return (

@@ -59,7 +59,9 @@ export default function SettingsPage() {
 
   async function logOut() {
     await api("/api/logout", { body: {} });
-    router.replace("/login");
+    // A full page load, not an in-app switch, so the next person on this phone starts fresh
+    // (no half-typed forms or names left in memory)
+    window.location.replace("/login");
   }
 
   const p = profile;
