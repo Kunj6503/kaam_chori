@@ -213,6 +213,13 @@ export default function Home() {
     const res = await api<{ next?: { name: string } }>(path, { body: body ?? {} });
     setBusy(false);
     if (!res.ok) {
+      // 409 = the week changed on another phone (e.g. the admin already marked it done):
+      // close the checklist and show what is true now, then explain
+      if (res.status === 409) {
+        setChecking(false);
+        setTicked([]);
+        await load();
+      }
       setError(res.error);
       return;
     }
