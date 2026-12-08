@@ -20,7 +20,7 @@ const escape = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": 
 function content(kind: TokenKind, name: string) {
   if (kind === "invite") {
     return {
-      subject: "You're invited to House Cleaning",
+      subject: "You're invited to Kaam Chori",
       intro: "You've been added to the house cleaning schedule. Choose a password to get started.",
       button: "Choose my password",
       foot: "This link works once and expires in 7 days.",
@@ -28,7 +28,7 @@ function content(kind: TokenKind, name: string) {
     };
   }
   return {
-    subject: "Reset your House Cleaning password",
+    subject: "Reset your Kaam Chori password",
     intro: "Someone (hopefully you) asked to reset your password. Tap below to choose a new one.",
     button: "Reset my password",
     foot: "This link works once and expires in 1 hour. If you didn't ask for this, ignore this email; your password stays the same.",
@@ -48,7 +48,7 @@ export async function sendLinkEmail(to: string, kind: TokenKind, name: string, l
   const transporter = nodemailer.createTransport({ service: "gmail", auth: { user, pass } });
   try {
     await transporter.sendMail({
-      from: `"House Cleaning" <${user}>`,
+      from: `"Kaam Chori" <${user}>`,
       to,
       subject: c.subject,
       text: `Hi ${c.greeting},\n\n${c.intro}\n\n${link}\n\n${c.foot}`,

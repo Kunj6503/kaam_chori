@@ -3,12 +3,10 @@
 import PageTransition, { FORWARD } from "@/components/PageTransition";
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import PasswordInput from "@/components/PasswordInput";
 import { api } from "@/lib/client";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -25,7 +23,8 @@ export default function LoginPage() {
       setPassword("");
       return;
     }
-    router.replace("/");
+    // A full page load, not an in-app switch: nothing from a previous person stays in memory
+    window.location.replace("/");
   }
 
   return (
@@ -33,9 +32,9 @@ export default function LoginPage() {
     <main className="page login-page">
       <div className="login-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="app-mark" src="/brand-mark.svg" alt="Kaam Chori" width={72} height={72} />
+        <img className="app-mark" src="/brand-mark.png" alt="Kaam Chori" width={72} height={72} />
         <h1 className="large-title">Kaam Chori</h1>
-        <p className="subtitle">કામચોરી બંધ, સફાઈ ચાલુ. See whose week it is, and never miss your turn.</p>
+        <p className="subtitle">કામચોરી બંધ, સફાઈ ચાલુ.</p>
       </div>
 
       <form onSubmit={logIn} className="section">

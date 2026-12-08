@@ -62,7 +62,8 @@ for (const h of HOUSEMATES) {
     UPDATE members SET position = ${h.position}, is_admin = ${h.isAdmin}, active = true,
       penalty_weeks_owed = 0, pin_hash = NULL, pin_encrypted = NULL, email = NULL, password_hash = NULL,
       session_version = session_version + 1, failed_logins = 0, locked_until = NULL,
-      pin_reset_requested_at = NULL, last_seen_activity_id = 0
+      pin_reset_requested_at = NULL, last_seen_activity_id = 0,
+      avatar = NULL, avatar_version = avatar_version + 1
     WHERE name = ${h.name}`;
 }
 console.log("Housemates reset: Trupti, Unnati, Kunj (admin), Neel. Everyone is logged out and has no account.");

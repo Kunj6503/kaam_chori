@@ -49,7 +49,7 @@ function MonthView({ weeks, today, big }: { weeks: CalendarWeek[]; today: string
   const [month, setMonth] = useState(() => monthStart(today));
   const [picked, setPicked] = useState<string | null>(null);
 
-  // weekOf: date → the week whose Fri/Sat/Sun it is (for tap details)
+  // weekOf: date → the week that day belongs to, Friday to Monday (for tap details)
   // shaded: only the next turn to be done; initials: Saturday → week, for every other week
   const { weekOf, shaded, initials, cleaned } = useMemo(() => {
     const weekOf = new Map<string, CalendarWeek>();
@@ -58,7 +58,9 @@ function MonthView({ weeks, today, big }: { weeks: CalendarWeek[]; today: string
     const cleaned = new Map<string, CalendarWeek>();
     const focus = weeks.find((w) => w.state !== "past"); // weeks come oldest first
     for (const w of weeks) {
-      for (let i = 0; i < 3; i++) weekOf.set(addDays(w.week_start, i), w);
+      // Every day of the turn, Friday to Monday (or to the extended day)
+      const end = w.deadline ?? addDays(w.week_start, 3);
+      for (let d = w.week_start; d <= end; d = addDays(d, 1)) weekOf.set(d, w);
       if (w === focus) for (let i = 0; i < 3; i++) shaded.set(addDays(w.week_start, i), w);
       else initials.set(addDays(w.week_start, 1), w);
       if (w.done_day) cleaned.set(w.done_day, w);
@@ -83,6 +85,10 @@ function MonthView({ weeks, today, big }: { weeks: CalendarWeek[]; today: string
     if (done) return `${done.name} cleaned on ${prettyDate(date)}${done.status === "late" ? " (late)" : ""}`;
     const w = weekOf.get(date);
     if (!w) return `${prettyDate(date)}: no cleaning scheduled`;
+    // Monday (or the extended day): the last day to clean
+    if (w.state !== "past" && date === (w.deadline ?? addDays(w.week_start, 3))) {
+      return `${prettyDate(date)}: last day for ${w.name} to clean`;
+    }
     if (w.state === "upcoming") return `${w.name}'s weekend, from ${prettyDate(w.week_start)}`;
     if (w.state === "current") return `${w.name} is on duty this weekend`;
     if (w.status === "missed") return `${w.name}'s weekend of ${prettyDate(w.week_start)}: ${w.excused ? "missed, excused" : "missed"}`;
@@ -96,7 +102,7 @@ function MonthView({ weeks, today, big }: { weeks: CalendarWeek[]; today: string
         <span className="cal-title">{monthTitle(month)}</span>
         <button className="cal-nav" aria-label="Next month" onClick={() => { setMonth(shiftMonth(month, 1)); setPicked(null); }}>›</button>
       </div>
-      <div className="cal-grid" role="grid">
+      <div className="cal-grid">
         {WEEKDAYS.map((d) => (
           <span key={d} className="cal-weekday">{d}</span>
         ))}
@@ -163,7 +169,8 @@ function dateRange(w: CalendarWeek) {
   return `${prettyDate(w.week_start)} – ${prettyDate(end)}`;
 }
 
-function tagsFor(w: CalendarWeek, today: string): { text: string; tone: "" | "good" | "warn" | "bad" | "accent" }[] {
+// isNext: the first upcoming turn (only that one is called "Next")
+function tagsFor(w: CalendarWeek, today: string, isNext: boolean): { text: string; tone: "" | "good" | "warn" | "bad" | "accent" }[] {
   const tags: { text: string; tone: "" | "good" | "warn" | "bad" | "accent" }[] = [];
   if (w.state === "current") tags.push({ text: "This week", tone: "accent" });
   if (w.state === "past") {
@@ -172,8 +179,8 @@ function tagsFor(w: CalendarWeek, today: string): { text: string; tone: "" | "go
     if (w.status === "missed") tags.push({ text: w.excused ? "Missed, excused" : "Missed", tone: "bad" });
   }
   if (w.state === "upcoming") {
-    const weeks = Math.round(daysBetween(today, w.week_start) / 7);
-    tags.push({ text: weeks <= 1 ? "Next" : `In ${weeks} weeks`, tone: "" });
+    const weeks = Math.max(2, Math.ceil(daysBetween(today, w.week_start) / 7));
+    tags.push({ text: isNext ? "Next" : `In ${weeks} weeks`, tone: "" });
   }
   if (w.kind === "penalty") tags.push({ text: "Penalty", tone: "warn" });
   if (w.swapped && w.slot_name && w.slot_name !== w.name) tags.push({ text: `Covering ${w.slot_name}`, tone: "" });
@@ -189,6 +196,7 @@ function StackView({ weeks, today, meId, all, onShowAll }: {
 }) {
   const sorted = useMemo(() => [...weeks].sort((a, b) => a.week_start.localeCompare(b.week_start)), [weeks]);
   const focus = sorted.findIndex((w) => w.state !== "past");
+  const nextUp = sorted.find((w) => w.state === "upcoming");
   // In the card: the next 5 turns. Full screen: everything (past weeks first, faded).
   const shown = all ? sorted : sorted.slice(Math.max(0, focus), Math.max(0, focus) + 5);
 
@@ -214,7 +222,7 @@ function StackView({ weeks, today, meId, all, onShowAll }: {
                 <div className="stack-name">{w.member_id === meId ? `You (${w.name})` : w.name}</div>
                 <div className="stack-dates">{dateRange(w)}</div>
                 <div className="stack-tags">
-                  {tagsFor(w, today).map((t) => (
+                  {tagsFor(w, today, w === nextUp).map((t) => (
                     <span key={t.text} className={`chip ${t.tone === "good" ? "accent" : t.tone === "warn" ? "amber" : t.tone === "bad" ? "rose" : t.tone || "neutral"}`}>{t.text}</span>
                   ))}
                 </div>
@@ -288,7 +296,8 @@ export default function Calendar({ weeks, today, meId }: { weeks: CalendarWeek[]
         <div className="cal-full" role="dialog" aria-modal="true" aria-label="Calendar">
           <div className="cal-full-head">
             <h2 className="cal-full-title">Calendar</h2>
-            <button className="cal-close" onClick={() => setExpanded(false)} aria-label="Close">✕</button>
+            {/* Focus starts inside the full-screen view, so keyboard and screen-reader users land in it */}
+            <button className="cal-close" autoFocus onClick={() => setExpanded(false)} aria-label="Close">✕</button>
           </div>
           <div className="cal-full-bar">
             <ViewSwitch view={view} onChange={choose} />

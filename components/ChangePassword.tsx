@@ -4,6 +4,7 @@
 import { useState } from "react";
 import PasswordInput from "./PasswordInput";
 import { api } from "@/lib/client";
+import { pushEndpoint } from "./ReminderToggle";
 import { MIN_PASSWORD } from "@/lib/password-rules";
 
 export default function ChangePassword() {
@@ -17,7 +18,8 @@ export default function ChangePassword() {
     event.preventDefault();
     setMessage("");
     setBusy(true);
-    const res = await api("/api/me/password", { body: { currentPassword, newPassword } });
+    // endpoint: this phone keeps its reminders; your other (now signed-out) phones lose theirs
+    const res = await api("/api/me/password", { body: { currentPassword, newPassword, endpoint: await pushEndpoint() } });
     setBusy(false);
     if (!res.ok) {
       setMessage(res.error);

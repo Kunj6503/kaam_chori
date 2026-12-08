@@ -17,3 +17,18 @@ function connect() {
 
 export const sql = ((strings: TemplateStringsArray, ...values: unknown[]) =>
   connect()(strings, ...values)) as NeonQueryFunction<false, false>;
+
+// Several queries as ONE Postgres transaction: all of them happen, or none.
+// Build each query with `sql` above, e.g. transaction([sql`...`, sql`...`]).
+export function transaction(queries: ReturnType<typeof sql>[]) {
+  return connect().transaction(queries);
+}
+
+// Keys for pg_advisory_xact_lock(key, id): one request at a time per key, until its transaction ends.
+// Used to make "check, then write" steps safe when two requests arrive together.
+export const LOCK = {
+  rotationOrder: 1, // adding, moving and restoring housemates (their positions)
+  swapRequests: 2, //  open swap requests for one week (id = turn id)
+  links: 3, //         invite / reset links for one person (id = member id)
+  forgive: 4, //       forgiving a penalty week (id = turn id)
+} as const;

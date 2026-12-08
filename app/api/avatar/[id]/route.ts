@@ -2,12 +2,14 @@
 // The ?v= number changes with every new picture, so the phone may keep each version forever.
 import { sql } from "@/lib/db";
 import { getSessionMember } from "@/lib/session";
+import { parseId } from "@/lib/ids";
 
 export async function GET(_request: Request, ctx: RouteContext<"/api/avatar/[id]">) {
   const me = await getSessionMember();
   if (!me) return new Response("Not logged in", { status: 401 });
 
-  const { id } = await ctx.params;
+  const id = parseId((await ctx.params).id);
+  if (id === null) return new Response("Not found", { status: 404 });
   const rows = await sql`SELECT avatar FROM members WHERE id = ${Number(id)} AND avatar IS NOT NULL`;
   if (!rows[0]) return new Response("No picture", { status: 404 });
 

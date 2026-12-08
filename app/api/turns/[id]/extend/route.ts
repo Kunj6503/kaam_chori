@@ -4,13 +4,15 @@ import { sql } from "@/lib/db";
 import { getSessionMember } from "@/lib/session";
 import { todayInHouse, addDays, latestExtension, prettyDate } from "@/lib/dates";
 import { sendToMembers } from "@/lib/push";
+import { parseId } from "@/lib/ids";
 
 export async function POST(request: Request, ctx: RouteContext<"/api/turns/[id]/extend">) {
   const me = await getSessionMember();
   if (!me) return Response.json({ error: "Not logged in" }, { status: 401 });
   if (!me.is_admin) return Response.json({ error: "Only the admin can extend" }, { status: 403 });
 
-  const { id } = await ctx.params;
+  const id = parseId((await ctx.params).id);
+  if (id === null) return Response.json({ error: "Not found" }, { status: 404 });
   const body = await request.json().catch(() => null);
   const until: string | null = body?.until ?? null;
 
@@ -26,6 +28,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/turns/[id]/
   // Undo
   if (until === null) {
     if (!turn.extended_until) return Response.json({ error: "This week isn't extended" }, { status: 409 });
+    // After Tuesday, going back to a Monday deadline would make the week missed on the spot
+    if (today > addDays(turn.week_start, 4)) {
+      return Response.json({ error: "Too late to remove: the week would be marked missed right away. Pick another day instead." }, { status: 400 });
+    }
     await sql`UPDATE turns SET extended_until = NULL, extended = false WHERE id = ${turn.id}`;
     await sendToMembers([turn.member_id], {
       title: "Extension removed",

@@ -10,6 +10,7 @@ import { timeOfDay } from "@/lib/theme";
 import { pickRoast } from "@/lib/roasts";
 import Calendar, { type CalendarWeek, colorFor } from "@/components/Calendar";
 import Avatar from "@/components/Avatar";
+import Celebration from "@/components/Celebration";
 import ConfirmSheet, { type ConfirmRequest } from "@/components/ConfirmSheet";
 import Tour, { tourDone } from "@/components/Tour";
 import { api } from "@/lib/client";
@@ -178,6 +179,7 @@ export default function Home() {
     setAddress(d.address ?? "");
     if (historyRes.ok) setHistory(historyRes.data.turns ?? []);
     setLoadError("");
+    setError(""); // an old "No connection" goes away once loading works again
     setLoaded(true);
   }, [router]);
 
@@ -212,6 +214,13 @@ export default function Home() {
     const res = await api<{ next?: { name: string } }>(path, { body: body ?? {} });
     setBusy(false);
     if (!res.ok) {
+      // 409 = the week changed on another phone (e.g. the admin already marked it done):
+      // close the checklist and show what is true now, then explain
+      if (res.status === 409) {
+        setChecking(false);
+        setTicked([]);
+        await load();
+      }
       setError(res.error);
       return;
     }
@@ -220,7 +229,10 @@ export default function Home() {
     setChecking(false);
     setTicked([]);
     if (path.endsWith("/done")) setCelebrate(res.data.next?.name ?? "");
-    else if (success) setToast(success);
+    else {
+      setCelebrate(""); // e.g. after Undo the "Nice work!" no longer fits
+      if (success) setToast(success);
+    }
     load();
   }
 
@@ -351,7 +363,13 @@ export default function Home() {
         )}
       </header>
 
-      {error && <p className="notice error" role="alert">{error}</p>}
+      {/* Floats at the bottom, so it is seen even when scrolled down to the checklist */}
+      {error && (
+        <div className="float-error" role="alert">
+          <span>{error}</span>
+          <button className="link" onClick={() => setError("")} aria-label="Dismiss">✕</button>
+        </div>
+      )}
 
       {!loaded && !loadError && (
         <div aria-busy="true" aria-label="Loading">
@@ -602,7 +620,8 @@ export default function Home() {
                         Extend to {prettyDate(extendTo)}
                       </button>
                     )}
-                    {current.extended_until && (
+                    {/* After Tuesday, removing it would mark the week missed at once, so only another day can be picked */}
+                    {current.extended_until && today <= addDays(current.week_start, 4) && (
                       <button
                         className="btn danger"
                         disabled={busy}
@@ -645,18 +664,6 @@ export default function Home() {
             </div>
           </section>
         ))}
-
-
-      {celebrate !== null && celebrate !== "" && (
-        <div className="cheer-card celebrate" role="status">
-          <span className="cheer-emoji">🎉</span>
-          <div className="row-main">
-            <b>Nice work! The house thanks you.</b>
-            <div className="muted">Everyone&apos;s been told. {celebrate} is up next.</div>
-          </div>
-          <button className="link" onClick={() => setCelebrate("")} aria-label="Close">✕</button>
-        </div>
-      )}
 
       {history.length > 0 && (
         <div className="cheer-card">
@@ -746,6 +753,7 @@ export default function Home() {
 
       {toast && <div className="toast" role="status">{toast}</div>}
       <ConfirmSheet request={confirming} onClose={() => setConfirming(null)} />
+      {celebrate && <Celebration nextName={celebrate} onClose={() => setCelebrate("")} />}
       {showTour && me && loaded && (
         <Tour name={me.name} memberId={me.id} isAdmin={me.is_admin} onDone={() => setShowTour(false)} />
       )}

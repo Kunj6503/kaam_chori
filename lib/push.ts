@@ -7,6 +7,7 @@ export type PushMessage = { title: string; body: string };
 type Options = {
   anonymous?: boolean; // board posts: never record who did it, show the day only
   log?: boolean; //       false = push only, no update in the feed (e.g. test notifications)
+  noteId?: number; //     board post this update is about: removing the post removes the update too
 };
 
 let configured = false;
@@ -25,8 +26,14 @@ function configure(): boolean {
 }
 
 // Save to the updates feed. A failure here never stops the push.
-async function logActivity(memberId: number | null, exceptId: number | null, message: PushMessage, anonymous: boolean) {
+async function logActivity(memberId: number | null, exceptId: number | null, message: PushMessage, anonymous: boolean, noteId?: number) {
   try {
+    if (noteId) {
+      await sql`
+        INSERT INTO activity (member_id, except_member_id, title, body, anonymous, note_id)
+        VALUES (${memberId}, ${exceptId}, ${message.title}, ${message.body}, ${anonymous}, ${noteId})`;
+      return;
+    }
     await sql`
       INSERT INTO activity (member_id, except_member_id, title, body, anonymous)
       VALUES (${memberId}, ${exceptId}, ${message.title}, ${message.body}, ${anonymous})`;
@@ -71,7 +78,7 @@ async function pushTo(memberIds: number[], message: PushMessage): Promise<number
 // To specific people
 export async function sendToMembers(memberIds: number[], message: PushMessage, options: Options = {}) {
   if (options.log !== false) {
-    for (const id of memberIds) await logActivity(id, null, message, !!options.anonymous);
+    for (const id of memberIds) await logActivity(id, null, message, !!options.anonymous, options.noteId);
   }
   return pushTo(memberIds, message);
 }
@@ -79,7 +86,7 @@ export async function sendToMembers(memberIds: number[], message: PushMessage, o
 // To everyone in the house, optionally skipping the person who did it
 export async function sendToEveryone(message: PushMessage, exceptMemberId?: number, options: Options = {}) {
   if (options.log !== false) {
-    await logActivity(null, options.anonymous ? null : (exceptMemberId ?? null), message, !!options.anonymous);
+    await logActivity(null, options.anonymous ? null : (exceptMemberId ?? null), message, !!options.anonymous, options.noteId);
   }
   const rows = (await sql`SELECT id FROM members WHERE active`) as { id: number }[];
   return pushTo(rows.map((r) => r.id).filter((id) => id !== exceptMemberId), message);

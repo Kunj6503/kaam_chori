@@ -34,6 +34,9 @@ export async function POST(request: Request) {
   if (updated.length === 0) return Response.json({ error: EXPIRED }, { status: 410 });
   // Any other open links for this person stop working too
   await sql`UPDATE auth_tokens SET used_at = now() WHERE member_id = ${info.member_id} AND used_at IS NULL`;
+  // Every other phone is signed out, so it stops getting this person's reminders.
+  // (A phone that should keep them signs up again when Settings is opened there.)
+  await sql`DELETE FROM push_subscriptions WHERE member_id = ${info.member_id}`;
 
   await setSession(updated[0].id, updated[0].session_version);
   return Response.json({ member: { id: updated[0].id, name: updated[0].name, is_admin: updated[0].is_admin } });

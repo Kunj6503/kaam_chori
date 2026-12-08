@@ -5,16 +5,18 @@ import { sql } from "@/lib/db";
 import { getSessionMember } from "@/lib/session";
 import { prettyDate } from "@/lib/dates";
 import { sendToEveryone } from "@/lib/push";
+import { parseId } from "@/lib/ids";
 
 export async function POST(_request: Request, ctx: RouteContext<"/api/turns/[id]/unswap">) {
   const me = await getSessionMember();
   if (!me) return Response.json({ error: "Not logged in" }, { status: 401 });
 
-  const { id } = await ctx.params;
+  const id = parseId((await ctx.params).id);
+  if (id === null) return Response.json({ error: "Not found" }, { status: 404 });
   const rows = await sql`
     SELECT t.id, t.member_id, t.slot_member_id, t.status, t.week_start::text AS week_start,
            p.id AS payback_id, p.member_id AS from_id, p.used_turn_id,
-           a.name AS from_name, b.name AS to_name
+           a.name AS from_name, a.active AS from_active, b.name AS to_name
     FROM turns t
     JOIN paybacks p ON p.id = t.swap_payback_id
     JOIN members a ON a.id = p.member_id
@@ -27,6 +29,9 @@ export async function POST(_request: Request, ctx: RouteContext<"/api/turns/[id]
   }
   if (turn.status !== "pending") return Response.json({ error: "This week is already finished" }, { status: 409 });
   if (turn.used_turn_id) return Response.json({ error: "The payback week has already been scheduled" }, { status: 409 });
+  if (!turn.from_active) {
+    return Response.json({ error: `${turn.from_name} has moved out, so the week can't go back to them` }, { status: 409 });
+  }
 
   await sql`
     UPDATE turns SET member_id = ${turn.from_id}, swapped = ${turn.from_id !== turn.slot_member_id}, swap_payback_id = NULL

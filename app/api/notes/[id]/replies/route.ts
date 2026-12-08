@@ -2,12 +2,14 @@
 import { sql } from "@/lib/db";
 import { getSessionMember } from "@/lib/session";
 import { cleanText, MAX_LENGTH } from "@/lib/notes";
+import { parseId } from "@/lib/ids";
 
 export async function POST(request: Request, ctx: RouteContext<"/api/notes/[id]/replies">) {
   const me = await getSessionMember();
   if (!me) return Response.json({ error: "Not logged in" }, { status: 401 });
 
-  const { id } = await ctx.params;
+  const id = parseId((await ctx.params).id);
+  if (id === null) return Response.json({ error: "Not found" }, { status: 404 });
   const data = await request.json().catch(() => null);
   const body = cleanText(data?.body);
   if (!body) return Response.json({ error: `Write something (max ${MAX_LENGTH} characters)` }, { status: 400 });

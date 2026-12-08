@@ -58,9 +58,13 @@ export async function POST(request: Request) {
   type Week = { id: number; member_id: number; week_start: string };
   let week: Week | null = null;
   if (kind === "feedback") {
+    const turnId = Number(data?.turnId);
+    if (!Number.isSafeInteger(turnId) || turnId <= 0) {
+      return Response.json({ error: "Pick which cleaning week" }, { status: 400 });
+    }
     const rows = await sql`
       SELECT id, member_id, week_start::text AS week_start FROM turns
-      WHERE id = ${Number(data?.turnId)} AND status IN ('done', 'late')`;
+      WHERE id = ${turnId} AND status IN ('done', 'late')`;
     week = (rows[0] as Week | undefined) ?? null;
     if (!week) return Response.json({ error: "Pick which cleaning week" }, { status: 400 });
   }
@@ -76,10 +80,10 @@ export async function POST(request: Request) {
       await sendToMembers([week.member_id], {
         title: `💬 Anonymous feedback on your cleaning (${prettyDate(week.week_start)})`,
         body: preview,
-      }, { anonymous: true });
+      }, { anonymous: true, noteId: inserted[0].id });
     }
   } else {
-    await sendToEveryone({ title: "💬 New anonymous request", body: preview }, me.id, { anonymous: true });
+    await sendToEveryone({ title: "💬 New anonymous request", body: preview }, me.id, { anonymous: true, noteId: inserted[0].id });
   }
 
   return Response.json({ note: { id: inserted[0].id } });

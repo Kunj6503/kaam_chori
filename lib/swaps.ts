@@ -6,6 +6,9 @@ import { openPaybacks } from "./turns";
 import { previewSchedule, type Member } from "./rotation";
 import { swapMessages } from "./personal";
 
+// A week can be swapped (asked, accepted or swapped now) until its Monday, not after
+export const SWAP_PHASES = ["upcoming", "open", "last-day"];
+
 export async function applySwap(turnId: number, fromId: number, toId: number): Promise<boolean> {
   const moved = await sql`
     UPDATE turns SET member_id = ${toId}, swapped = true

@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Whose turn is it to clean?",
     start_url: "/",
     display: "standalone",
-    background_color: "#eef1ef",
-    theme_color: "#eef1ef",
+    background_color: "#fbf7f1",
+    theme_color: "#fbf7f1",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png" },

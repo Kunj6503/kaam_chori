@@ -8,7 +8,7 @@ import { api } from "@/lib/client";
 import { prettyDate } from "@/lib/dates";
 import { colorFor } from "@/components/Calendar";
 import AvatarPicker from "@/components/AvatarPicker";
-import ReminderToggle from "@/components/ReminderToggle";
+import ReminderToggle, { pushEndpoint, unsubscribeThisPhone } from "@/components/ReminderToggle";
 import InstallRow from "@/components/InstallRow";
 import AppearanceRow from "@/components/AppearanceRow";
 import ChangePassword from "@/components/ChangePassword";
@@ -58,8 +58,12 @@ export default function SettingsPage() {
   }, [router, reload]);
 
   async function logOut() {
-    await api("/api/logout", { body: {} });
-    router.replace("/login");
+    // This phone's reminders go too, so the next person here doesn't get yours
+    await api("/api/logout", { body: { endpoint: await pushEndpoint() } });
+    await unsubscribeThisPhone();
+    // A full page load, not an in-app switch, so the next person on this phone starts fresh
+    // (no half-typed forms or names left in memory)
+    window.location.replace("/login");
   }
 
   const p = profile;

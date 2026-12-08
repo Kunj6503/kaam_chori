@@ -25,6 +25,12 @@ describe("passwords", () => {
     expect(passwordProblem("longenough")).toBeNull();
     expect(passwordProblem("x".repeat(129))).toMatch(/too long/);
   });
+
+  it("can't be only spaces (spaces inside a passphrase are fine)", () => {
+    expect(passwordProblem("        ")).toMatch(/only spaces/);
+    expect(passwordProblem(" \t \n    ")).toMatch(/only spaces/);
+    expect(passwordProblem("correct horse")).toBeNull();
+  });
 });
 
 describe("emails", () => {

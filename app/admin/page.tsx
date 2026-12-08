@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import { useRouter } from "next/navigation";
+import { api } from "@/lib/client";
 
 type Member = {
   id: number;
@@ -33,15 +34,18 @@ export default function AdminPage() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/admin/members");
-    if (res.status === 401) return router.replace("/login");
-    if (res.status === 403) return router.replace("/");
-    setMembers((await res.json()).members);
-    const house = await fetch("/api/admin/house");
+    // api() never throws: no connection or a server error comes back as a readable message
+    const res = await api<{ members: Member[] }>("/api/admin/members");
+    if (!res.ok) {
+      if (res.status === 401) return router.replace("/login");
+      if (res.status === 403) return router.replace("/");
+      return setError(res.error);
+    }
+    setMembers(res.data.members);
+    const house = await api<{ address: string }>("/api/admin/house");
     if (house.ok) {
-      const data = await house.json();
-      setAddress(data.address);
-      setSavedAddress(data.address);
+      setAddress(house.data.address);
+      setSavedAddress(house.data.address);
     }
   }, [router]);
 
@@ -55,17 +59,13 @@ export default function AdminPage() {
     setError("");
     setMessage("");
     setLastInvite(null);
-    const res = await fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const data = await res.json();
-    setBusy(false);
+    const res = await api<InviteResult & { takenBy?: string | null }>(path, { body });
+    setBusy(false); // always, even when the request failed, so the buttons come back
     if (!res.ok) {
-      setError(data.error);
+      setError(res.error);
       return false;
     }
+    const data = res.data;
     setMessage(data.takenBy ? `${success} ${data.takenBy} is on duty this week now.` : success);
     await load();
     return data;
