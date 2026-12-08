@@ -28,10 +28,16 @@ export async function POST(_request: Request, ctx: RouteContext<"/api/turns/[id]
   const paybacks = await openPaybacks();
   const plan = planNext(members, turn as { member_id: number; slot_member_id: number }, 0, paybacks);
 
-  await sql`
+  // Only the tap that actually turns the penalty week into a normal one carries on.
+  // A second tap at the same moment finds it isn't a penalty any more and stops here.
+  const claimed = await sql`
     UPDATE turns SET member_id = ${plan.cleaner.id}, slot_member_id = ${plan.slot.id},
       kind = 'regular', swapped = ${plan.swapped}, swap_payback_id = NULL
-    WHERE id = ${turn.id}`;
+    WHERE id = ${turn.id} AND status = 'pending' AND kind = 'penalty' AND member_id = ${turn.member_id}
+    RETURNING id`;
+  if (claimed.length === 0) {
+    return Response.json({ error: "This penalty was already forgiven" }, { status: 409 });
+  }
   if (plan.paybackIndex !== null) {
     await sql`UPDATE paybacks SET used_turn_id = ${turn.id} WHERE id = ${paybacks[plan.paybackIndex].id}`;
   }
