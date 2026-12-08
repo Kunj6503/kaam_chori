@@ -32,9 +32,9 @@ export default function LoginPage() {
     <main className="page login-page">
       <div className="login-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="app-mark" src="/brand-mark.svg" alt="Kaam Chori" width={72} height={72} />
+        <img className="app-mark" src="/brand-mark.png" alt="Kaam Chori" width={72} height={72} />
         <h1 className="large-title">Kaam Chori</h1>
-        <p className="subtitle">કામચોરી બંધ, સફાઈ ચાલુ. See whose week it is, and never miss your turn.</p>
+        <p className="subtitle">કામચોરી બંધ, સફાઈ ચાલુ.</p>
       </div>
 
       <form onSubmit={logIn} className="section">

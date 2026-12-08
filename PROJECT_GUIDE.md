@@ -66,7 +66,7 @@ Swap rules: only the person on duty (or the admin) can ask; the other person (or
 
 **House settings (admin only, `/admin`):** change the **address** shown at the top of the home screen (only visible after sign-in, never on the public sign-in screen), and manage housemates: add someone (**name + email**: they get an invite email and join at the end of the rotation), see each person's email and status (**Invited** / **Not invited**; joined people have no chip), move people ↑↓ in the order, and remove someone who moved out. After every invite the admin also sees the link with **Share / copy link**, in case the email doesn't arrive or email isn't set up. Removing logs them out on every phone, stops their reminders, cancels their swap requests and skips them in the rotation; if it's their week right now, it becomes a normal week (never someone else's penalty): back to the person whose swapped week they were covering, or else to the next person in order. "Undo swap" isn't possible once the person who gave the week away has moved out. Their history is kept, and adding the same name again brings them back (with a fresh invite).
 
-**Login (email + password, like a normal app):** the sign-in screen is centered and app-like on desktop and mobile, with a refined house-and-sparkle brand mark and a clear disabled sign-in state until both fields are complete. Sign in with your email and password. Nobody can sign up on their own: the admin **invites** you by email, you tap the link, choose a password (8+ characters, not only spaces) and you're in. Wrong email and wrong password give the same message, "Wrong email or password". 5 wrong passwords in a row → that account is locked for 15 minutes. This also holds for guesses sent all at once, and for the "current password" box in Settings. Change your password in Settings; that signs out your other phones and stops their reminders. Password managers work: iPhone offers a strong password on the invite page and fills it in on the sign-in page.
+**Login (email + password, like a normal app):** the sign-in screen is centered and app-like on desktop and mobile, with the mascot logo and a clear disabled sign-in state until both fields are complete. Sign in with your email and password. Nobody can sign up on their own: the admin **invites** you by email, you tap the link, choose a password (8+ characters, not only spaces) and you're in. Wrong email and wrong password give the same message, "Wrong email or password". 5 wrong passwords in a row → that account is locked for 15 minutes. This also holds for guesses sent all at once, and for the "current password" box in Settings. Change your password in Settings; that signs out your other phones and stops their reminders. Password managers work: iPhone offers a strong password on the invite page and fills it in on the sign-in page.
 
 **Who is admin:** the `is_admin` switch on a housemate in the database (only Kunj, set by `db:setup` / `db:reset`). Email and password only say *which* housemate is signing in; nothing in the app can make someone admin. Every admin action is checked **on the server** on every request (`requireAdmin` / `is_admin` from the database), so hiding buttons isn't the only protection: a non-admin calling an admin URL gets "Only the admin can do this".
 
@@ -102,7 +102,7 @@ npm run dev            # open http://localhost:3000
 npm test               # run the automated tests for the rotation rules
 npm run db:reset -- --yes   # wipe all test data: fresh start with the 4 housemates, Trupti this week, no accounts
 npm run invite -- Kunj you@example.com   # print a one-time invite link (sets up / recovers an account)
-npm run icons          # redraw the logo into every size (after editing scripts/make-icons.mjs)
+npm run icons          # remake every icon size (after replacing assets/logo.jpg)
 ```
 `.env.local` needs: `DATABASE_URL`, `SESSION_SECRET`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET`, and for invite/reset emails `GMAIL_USER`, `GMAIL_APP_PASSWORD` (a Google **App password**: Google Account → Security → 2-Step Verification on → App passwords), plus `APP_URL` (the app's public address for links in emails; on Vercel it's filled in automatically if left out). See `.env.example`. `ADMIN_PIN` is no longer used and can be deleted.
 
@@ -176,7 +176,7 @@ curl -H "Authorization: Bearer <CRON_SECRET>" "http://localhost:3000/api/cron/mo
 | `lib/invites.ts` | Make an invite link and email it | admin routes |
 | `app/api/password/forgot`, `password/link` | Forgot password; check / use an invite or reset link | forgot + set-password pages |
 | `scripts/invite.mjs` | `npm run invite`: invite link from the command line (admin setup/recovery) | you |
-| `scripts/make-icons.mjs` | The logo (orange square, cream house with door, gold sparkles), drawn once as SVG and saved as `icon-192/512.png`, `app/apple-icon.png`, `app/favicon.ico`, `public/brand-mark.svg` | you (`npm run icons`) |
+| `scripts/make-icons.mjs` | Turns the logo picture `assets/logo.jpg` (mascot hiding behind a broom, orange background) into `icon-192/512.png`, `app/apple-icon.png`, `app/favicon.ico` (close-up of the face) and `public/brand-mark.png` (sign-in screen) | you (`npm run icons`) |
 | `lib/admin.ts` | `requireAdmin()` helper | admin routes |
 | `lib/ids.ts` | `parseId()`: an id from the address or a request must be a whole number, otherwise 404 / 400 instead of a server error | every `[id]` route, swaps |
 | `lib/lockout.ts` | "5 wrong tries → 15 minutes": reserves each try in one statement before checking the password, so parallel guesses can't get past it | login, change password |
@@ -205,6 +205,8 @@ curl -H "Authorization: Bearer <CRON_SECRET>" "http://localhost:3000/api/cron/mo
 | `app/api/me/profile/route.ts` | Your profile + cleaning stats | Settings |
 | `components/Tour.tsx` | First-time intro steps | home page |
 | `lib/roasts.ts` | Roast lines for the home screen | home page |
+| `components/Celebration.tsx` | Full-screen mascot celebration after cleaning | home page |
+| `scripts/make-mascot.mjs` | `npm run mascot`: cuts the four poses out of `assets/poses.jpg` into `public/mascot/` (happy, peek, sleep, panic) | you |
 | `components/ReminderToggle.tsx` | "Turn on reminders" box (iPhone install hint, permission, subscribe) | home page |
 | `components/InstallRow.tsx` | Settings row: "Open with one tap" steps on iPhone (Safari or Chrome), "Install app" button on Chrome/Edge/Android (`INSTALL_SCRIPT` in the layout catches Chrome's install offer early) | settings page, layout |
 | `public/sw.js` | Service worker: shows push notifications, opens app on tap | the phone |
@@ -238,6 +240,8 @@ page.tsx: setCurrent(data.current), setPrevious(data.previous), setUpcoming(data
 | `extended` | Tuesday, only if admin extended |
 | `overdue` | deadline passed, still pending (the daily job will mark it `missed`) |
 | `done` / `late` / `missed` | finished |
+
+**Weeks always start on a Friday.** The database itself refuses any other start day (the `turns_week_start_friday` rule in `db/schema.sql`), so even a bug or a hand edit can't create a Tuesday week.
 
 ## Database tables
 **members**: `id`, `name`, `position` (rotation order), `is_admin` (only Kunj), `penalty_weeks_owed` (+2 when someone misses), `active` (false = moved out), `email` (lower-case, unique), `password_hash` (scrypt hash; empty = hasn't joined yet), `session_version` (+1 logs them out everywhere), `failed_logins`, `locked_until`. Old, unused: `pin_hash`, `pin_encrypted`, `pin_reset_requested_at`.
@@ -330,7 +334,7 @@ Every `:id` in a URL must be a whole number; anything else (`abc`, `1.5`, `-1`) 
 - **Push via `web-push` + VAPID keys:** the standard way to send Web Push; works on iPhone only when the app is opened from the Home Screen (iOS 16.4+).
 
 ## Design
-"Sunny": warm and encouraging, iOS-style. Warm canvas `#fbf7f1`, white cards, ink `#2b2118`, orange accent `#d8692a`; on your own week the hero card is a sunrise gradient with "You're up! You've got this 💪", a days-left ring and a dark "Let's do it" button. Below it: a house streak card (finished weeks in a row without a miss), a thank-you card for last week's cleaner, and "Next up" tiles in each person's colour. After submitting, a "Nice work!" card pops up. **Theme follows the time of day** (phone's clock): morning 5–11 sunrise peach card, afternoon 11–5 sunny yellow, evening 5–8 sunset coral→lavender, night 8 pm–5 am dark mode (neutral greys, orange highlights). The greeting changes too (Morning ☀️ / Hey 👋 / Evening 🌇 / Night 🌙). It switches by itself while the app is open. **Appearance** on the home screen: Auto (default) / Light / Dark, saved on that phone only. A tiny script in `app/layout.tsx` sets `data-theme` and `data-time` on `<html>` before the page shows, so there's no flash. Large titles and names use SF Pro Rounded (`ui-rounded`) on iPhone; body text uses the system font. Lists are grouped inset lists like iOS Settings. The home screen's hero card shows who's on duty with a day strip (Fri–Mon plus extension days). All colors are CSS variables at the top of `app/globals.css`. The page pads around the notch and home bar (`viewportFit: "cover"` + `env(safe-area-inset-*)`).
+"Sunny": warm and encouraging, iOS-style. Warm canvas `#fbf7f1`, white cards, ink `#2b2118`, orange accent `#d8692a`; on your own week the hero card is a sunrise gradient with "You're up! You've got this 💪", a days-left ring and a dark "Let's do it" button. Below it: a house streak card (finished weeks in a row without a miss), a thank-you card for last week's cleaner, and "Next up" tiles in each person's colour. After submitting, a full-screen "Nice work!" moment appears: the mascot jumps and sparkles burst (`components/Celebration.tsx`; still picture with Reduce Motion). **Theme follows the time of day** (phone's clock): morning 5–11 sunrise peach card, afternoon 11–5 sunny yellow, evening 5–8 sunset coral→lavender, night 8 pm–5 am dark mode (neutral greys, orange highlights). The greeting changes too (Morning ☀️ / Hey 👋 / Evening 🌇 / Night 🌙). It switches by itself while the app is open. **Appearance** on the home screen: Auto (default) / Light / Dark, saved on that phone only. A tiny script in `app/layout.tsx` sets `data-theme` and `data-time` on `<html>` before the page shows, so there's no flash. Large titles and names use SF Pro Rounded (`ui-rounded`) on iPhone; body text uses the system font. Lists are grouped inset lists like iOS Settings. The home screen's hero card shows who's on duty with a day strip (Fri–Mon plus extension days). All colors are CSS variables at the top of `app/globals.css`. The page pads around the notch and home bar (`viewportFit: "cover"` + `env(safe-area-inset-*)`).
 
 ## Reliability (professional touches)
 - **No blank screens:** a loading placeholder while data loads; if loading fails, a clear message with **Try again**; no internet → "No connection. Check your internet and try again." (`lib/client.ts` never throws). An error after a tap floats at the bottom of the screen (seen even when scrolled down) and clears by itself once loading works again. If a tap is refused because the week changed on another phone (409), the home screen reloads first.
@@ -387,7 +391,7 @@ Every `:id` in a URL must be a whole number; anything else (`abc`, `1.5`, `-1`) 
 - [x] Invites from the admin's Settings; admin sets own email & password in Settings; admin account can't be invited
 - [x] Profile pictures (safe, small, signed-in only) and smooth native-style motion
 - [x] Calendar: Month / Stack views, full-screen mode, 16 weeks ahead
-- [x] New logo in the app's orange (solid house + door + sparkles), generated by `npm run icons`
+- [x] New mascot logo (made with Gemini), turned into every icon size by `npm run icons`
 - [x] Works in Google Chrome / Android: Install app row, device-specific notification help
 - [x] Personal notifications for everyone (names, own next turn, penalty weeks, swap dates)
 - [x] Address editable in House settings, updates feed + bell badge
@@ -396,4 +400,5 @@ Every `:id` in a URL must be a whole number; anything else (`abc`, `1.5`, `-1`) 
 - [x] Separate Settings page with profile, first-time intro
 - [x] Roast card on the home screen
 - [x] Full test (`TEST_REPORT.md`) and all 33 bugs fixed (parallel taps, lockout, swaps cut-off, moved-out people, reminders after log out, accessibility…). Needs `npm run db:setup` once on the real database (new `activity.note_id` column)
+- [x] Database rule: a cleaning week can only start on a Friday (also needs `npm run db:setup` on the real database)
 - [ ] Part 6: deploy to Vercel, test on all 4 phones

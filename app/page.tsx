@@ -10,6 +10,7 @@ import { timeOfDay } from "@/lib/theme";
 import { pickRoast } from "@/lib/roasts";
 import Calendar, { type CalendarWeek, colorFor } from "@/components/Calendar";
 import Avatar from "@/components/Avatar";
+import Celebration from "@/components/Celebration";
 import ConfirmSheet, { type ConfirmRequest } from "@/components/ConfirmSheet";
 import Tour, { tourDone } from "@/components/Tour";
 import { api } from "@/lib/client";
@@ -664,18 +665,6 @@ export default function Home() {
           </section>
         ))}
 
-
-      {celebrate !== null && celebrate !== "" && (
-        <div className="cheer-card celebrate" role="status">
-          <span className="cheer-emoji">🎉</span>
-          <div className="row-main">
-            <b>Nice work! The house thanks you.</b>
-            <div className="muted">Everyone&apos;s been told. {celebrate} is up next.</div>
-          </div>
-          <button className="link" onClick={() => setCelebrate("")} aria-label="Close">✕</button>
-        </div>
-      )}
-
       {history.length > 0 && (
         <div className="cheer-card">
           <span className="cheer-emoji">{streak > 0 ? "🔥" : "🌱"}</span>
@@ -764,6 +753,7 @@ export default function Home() {
 
       {toast && <div className="toast" role="status">{toast}</div>}
       <ConfirmSheet request={confirming} onClose={() => setConfirming(null)} />
+      {celebrate && <Celebration nextName={celebrate} onClose={() => setCelebrate("")} />}
       {showTour && me && loaded && (
         <Tour name={me.name} memberId={me.id} isAdmin={me.is_admin} onDone={() => setShowTour(false)} />
       )}

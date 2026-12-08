@@ -99,7 +99,7 @@ export default function SetPasswordPage() {
     <main className="page">
       <div className="login-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="app-mark" src="/brand-mark.svg" alt="Kaam Chori" width={72} height={72} />
+        <img className="app-mark" src="/brand-mark.png" alt="Kaam Chori" width={72} height={72} />
       </div>
       <Suspense>
         <SetPasswordForm />

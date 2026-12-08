@@ -11,6 +11,7 @@
     "db:reset": "node scripts/reset-db.mjs",
     "invite": "node scripts/invite.mjs",
     "icons": "node scripts/make-icons.mjs",
+    "mascot": "node scripts/make-mascot.mjs",
     "test": "vitest run"
   },
   "dependencies": {

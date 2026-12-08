@@ -397,9 +397,6 @@ select.input {
 .cheer-card .muted { font-size: 13px; margin-top: 1px; }
 .cheer-emoji { font-size: 28px; line-height: 1; width: 38px; text-align: center; flex: none; }
 .cheer-big { font: 700 20px/1.2 var(--rounded) !important; }
-.cheer-card.celebrate { background: linear-gradient(135deg, var(--sun-2), var(--sun-3)); animation: pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1); }
-.cheer-card.celebrate b, .cheer-card.celebrate .muted { color: var(--sun-ink); }
-@keyframes pop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
 /* Next up tiles */
 .tiles { display: flex; gap: 10px; }
@@ -468,9 +465,6 @@ select.input {
 :root[data-theme="dark"] .hero.sunny.mine .input, :root[data-theme="dark"] .hero.sunny.mine .day-choice { background: rgba(255, 255, 255, 0.07); }
 :root[data-theme="dark"] .btn.dark { background: var(--accent); color: #1c1c1e; }
 :root[data-theme="dark"] .cheer-card { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05); }
-:root[data-theme="dark"] .cheer-card.celebrate {
-    background: radial-gradient(120% 120% at 0% 0%, rgba(255, 159, 90, 0.28), rgba(255, 159, 90, 0) 65%), #1c1c1e;
-  }
 :root[data-theme="dark"] .cal-day.shade { background: color-mix(in srgb, var(--c) 32%, transparent); }
 :root[data-theme="dark"] .cal-day.today .cal-num { background: #ffffff; color: #0d0d0f; }
 :root[data-theme="dark"] .bell { background: var(--surface); }
@@ -626,6 +620,42 @@ select.input {
 .has-photo img { animation: vt-fade 300ms ease-out both; }   /* photos fade in instead of popping */
 /* Light ↔ dark (and the time-of-day colours) fade instead of snapping */
 body, .group, .profile-card, .hero, .cheer-card, .tile, .stat, .input { transition: background-color 400ms ease, color 400ms ease, box-shadow 400ms ease; }
+
+/* 5. Celebration after cleaning (components/Celebration.tsx) */
+.party {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px;
+  background: rgba(0, 0, 0, 0.5); animation: vt-fade 200ms ease-out both;
+}
+.party-card {
+  width: 100%; max-width: 340px; background: var(--surface); border-radius: 28px; padding: 20px 20px 18px;
+  text-align: center; animation: party-pop 450ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.party-card h2 { font: 700 21px/1.25 var(--rounded); margin: 8px 0 6px; }
+.party-card .muted { margin: 0 0 16px; }
+.party-card .btn { width: 100%; }
+.party-stage { position: relative; height: 200px; display: grid; place-items: center; }
+.party-mascot {
+  height: 180px; max-width: 100%; object-fit: contain; transform-origin: 50% 100%;
+  animation: party-jump 900ms ease-in-out 250ms 2 both;
+}
+/* Sparkles start invisible, so with Reduce Motion on they never appear */
+.party-spark {
+  position: absolute; left: 50%; top: 50%; opacity: 0; color: #ffb300; font-size: 22px; pointer-events: none;
+  animation: party-burst 900ms var(--ease-out) 500ms 2;
+}
+.party-spark:nth-child(even) { font-size: 15px; animation-delay: 650ms; }
+@keyframes party-pop { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes party-jump {
+  0%, 100% { transform: none; }
+  18% { transform: scale(1.08, 0.9); }                 /* crouch */
+  45% { transform: translateY(-34px) rotate(-5deg); }  /* up */
+  75% { transform: scale(1.1, 0.88); }                 /* land */
+}
+@keyframes party-burst {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1.2) rotate(90deg); }
+}
 
 /* ─── Calendar: Month / Stack switch, stack list, full screen ─── */
 .cal-bar { display: flex; align-items: center; gap: 10px; padding: 12px 12px 0; }
