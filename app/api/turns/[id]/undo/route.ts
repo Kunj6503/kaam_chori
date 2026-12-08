@@ -2,6 +2,9 @@
 // Removes the next week's turn that "Done" created and gives back anything it used
 // (a penalty week or a swap payback). Allowed for the cleaner or the admin, until the
 // week's deadline, and only while next week hasn't been swapped.
+//
+// Two taps at once: the week is "claimed" in one UPDATE (done → pending). Only the request
+// that claims it carries on, so nothing is given back twice.
 import { sql } from "@/lib/db";
 import { getSessionMember } from "@/lib/session";
 import { todayInHouse, addDays, deadlineFor } from "@/lib/dates";
@@ -40,7 +43,7 @@ export async function POST(_request: Request, ctx: RouteContext<"/api/turns/[id]
 
   // The next week's turn that "Done" created
   const nextRows = await sql`
-    SELECT id, member_id, kind, status, swapped FROM turns
+    SELECT id, member_id, kind, status, swapped, swap_payback_id FROM turns
     WHERE week_start = ${addDays(turn.week_start, 7)}`;
   const next = nextRows[0];
   if (next) {
@@ -48,21 +51,33 @@ export async function POST(_request: Request, ctx: RouteContext<"/api/turns/[id]
       return Response.json({ error: "Next week is already finished" }, { status: 409 });
     }
     const usedPayback = await sql`SELECT id FROM paybacks WHERE used_turn_id = ${next.id}`;
-    const acceptedSwap = await sql`SELECT id FROM swap_requests WHERE turn_id = ${next.id} AND status = 'accepted'`;
-    // swapped but not because of a payback = someone swapped next week afterwards
-    if (acceptedSwap.length > 0 || (next.swapped && usedPayback.length === 0)) {
+    // Swapped afterwards: either a swap that made a payback (accepted or "swap now"),
+    // or swapped without being a payback week
+    if (next.swap_payback_id !== null || (next.swapped && usedPayback.length === 0)) {
       return Response.json({ error: "Can't undo: next week has already been swapped" }, { status: 409 });
     }
-
-    // Give back what creating it used up
-    if (next.kind === "penalty") {
-      await sql`UPDATE members SET penalty_weeks_owed = penalty_weeks_owed + 1 WHERE id = ${next.member_id}`;
-    }
-    await sql`UPDATE paybacks SET used_turn_id = NULL WHERE used_turn_id = ${next.id}`;
-    await sql`DELETE FROM turns WHERE id = ${next.id}`; // its pending swap requests go with it
   }
 
-  await sql`UPDATE turns SET status = 'pending', done_at = NULL, checklist = NULL WHERE id = ${turn.id}`;
+  // Claim the week. If another tap got here first, stop.
+  const claimed = await sql`
+    UPDATE turns SET status = 'pending', done_at = NULL, checklist = NULL
+    WHERE id = ${turn.id} AND status IN ('done', 'late')
+    RETURNING id`;
+  if (claimed.length === 0) {
+    return Response.json({ error: "This week isn't marked done" }, { status: 409 });
+  }
+
+  if (next) {
+    // Give back what creating it used up
+    await sql`UPDATE paybacks SET used_turn_id = NULL WHERE used_turn_id = ${next.id}`;
+    const deleted = await sql`
+      DELETE FROM turns WHERE id = ${next.id} AND status = 'pending'
+      RETURNING kind, member_id`; // its pending swap requests go with it
+    if (deleted[0]?.kind === "penalty") {
+      await sql`UPDATE members SET penalty_weeks_owed = penalty_weeks_owed + 1 WHERE id = ${deleted[0].member_id}`;
+    }
+  }
+
   await sendToEveryone(
     { title: "↩️ Cleaning not done after all", body: `${turn.name}'s week was marked done by mistake. It's open again.` },
     me.id
