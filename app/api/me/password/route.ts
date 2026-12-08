@@ -21,6 +21,9 @@ export async function POST(request: Request) {
   const updated = await sql`
     UPDATE members SET password_hash = ${hashPassword(newPassword)}, session_version = session_version + 1
     WHERE id = ${me.id} RETURNING session_version`;
+  // Your other phones are signed out now, so they stop getting your reminders too (this one keeps them)
+  const endpoint = typeof body?.endpoint === "string" ? body.endpoint : "";
+  await sql`DELETE FROM push_subscriptions WHERE member_id = ${me.id} AND endpoint <> ${endpoint}`;
   await setSession(me.id, updated[0].session_version); // stay logged in on this phone
   return Response.json({ ok: true });
 }

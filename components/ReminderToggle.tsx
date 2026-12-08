@@ -12,6 +12,28 @@ function urlBase64ToUint8Array(base64String: string) {
   return output;
 }
 
+// This phone's reminders address, or "" if reminders aren't on here (or the browser can't do push)
+export async function pushEndpoint(): Promise<string> {
+  try {
+    if (!("serviceWorker" in navigator)) return "";
+    const registration = await navigator.serviceWorker.getRegistration("/");
+    const subscription = await registration?.pushManager.getSubscription();
+    return subscription?.endpoint ?? "";
+  } catch {
+    return "";
+  }
+}
+
+// Log out: stop this phone's reminders in the browser too, so the next person starts with them off
+export async function unsubscribeThisPhone() {
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration("/");
+    await (await registration?.pushManager.getSubscription())?.unsubscribe();
+  } catch {
+    // nothing to do
+  }
+}
+
 type State = "loading" | "unsupported" | "install-first" | "off" | "on" | "blocked";
 
 // Where to turn notifications back on, per device
@@ -43,6 +65,15 @@ export default function ReminderToggle() {
       const existing = await registration.pushManager.getSubscription();
       if (Notification.permission === "denied") setState("blocked");
       else setState(existing ? "on" : "off");
+      // Make sure the server still has this phone for the person signed in now
+      // (a password change or reset elsewhere removes it)
+      if (existing) {
+        fetch("/api/push/subscribe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ subscription: existing }),
+        }).catch(() => {});
+      }
     }
     check().catch(() => setState("unsupported"));
   }, []);
