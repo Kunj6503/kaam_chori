@@ -7,15 +7,16 @@ import { todayInHouse, prettyDate } from "@/lib/dates";
 import { getPhase, type TurnStatus } from "@/lib/rotation";
 import { sendToMembers } from "@/lib/push";
 import { applySwap, SWAP_PHASES } from "@/lib/swaps";
+import { parseId } from "@/lib/ids";
 
 export async function POST(request: Request) {
   const me = await getSessionMember();
   if (!me) return Response.json({ error: "Not logged in" }, { status: 401 });
 
   const body = await request.json().catch(() => null);
-  const turnId = Number(body?.turnId);
-  const toMemberId = Number(body?.toMemberId);
-  if (!turnId || !toMemberId) {
+  const turnId = parseId(body?.turnId);
+  const toMemberId = parseId(body?.toMemberId);
+  if (turnId === null || toMemberId === null) {
     return Response.json({ error: "Pick who to swap with" }, { status: 400 });
   }
 

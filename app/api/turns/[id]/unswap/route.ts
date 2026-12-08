@@ -5,12 +5,14 @@ import { sql } from "@/lib/db";
 import { getSessionMember } from "@/lib/session";
 import { prettyDate } from "@/lib/dates";
 import { sendToEveryone } from "@/lib/push";
+import { parseId } from "@/lib/ids";
 
 export async function POST(_request: Request, ctx: RouteContext<"/api/turns/[id]/unswap">) {
   const me = await getSessionMember();
   if (!me) return Response.json({ error: "Not logged in" }, { status: 401 });
 
-  const { id } = await ctx.params;
+  const id = parseId((await ctx.params).id);
+  if (id === null) return Response.json({ error: "Not found" }, { status: 404 });
   const rows = await sql`
     SELECT t.id, t.member_id, t.slot_member_id, t.status, t.week_start::text AS week_start,
            p.id AS payback_id, p.member_id AS from_id, p.used_turn_id,

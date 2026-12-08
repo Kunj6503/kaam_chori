@@ -5,12 +5,14 @@ import { sql } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { isValidEmail, normalizeEmail } from "@/lib/password";
 import { sendInvite } from "@/lib/invites";
+import { parseId } from "@/lib/ids";
 
 export async function POST(request: Request, ctx: RouteContext<"/api/admin/members/[id]/invite">) {
   const me = await requireAdmin();
   if (me instanceof Response) return me;
 
-  const { id } = await ctx.params;
+  const id = parseId((await ctx.params).id);
+  if (id === null) return Response.json({ error: "Not found" }, { status: 404 });
   const body = await request.json().catch(() => null);
   const rows = await sql`SELECT id, name, email, is_admin, (password_hash IS NOT NULL) AS joined FROM members WHERE id = ${Number(id)} AND active`;
   const member = rows[0] as { id: number; name: string; email: string | null; is_admin: boolean; joined: boolean } | undefined;

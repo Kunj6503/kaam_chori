@@ -4,13 +4,15 @@ import { sql } from "@/lib/db";
 import { getSessionMember } from "@/lib/session";
 import { todayInHouse, addDays, latestExtension, prettyDate } from "@/lib/dates";
 import { sendToMembers } from "@/lib/push";
+import { parseId } from "@/lib/ids";
 
 export async function POST(request: Request, ctx: RouteContext<"/api/turns/[id]/extend">) {
   const me = await getSessionMember();
   if (!me) return Response.json({ error: "Not logged in" }, { status: 401 });
   if (!me.is_admin) return Response.json({ error: "Only the admin can extend" }, { status: 403 });
 
-  const { id } = await ctx.params;
+  const id = parseId((await ctx.params).id);
+  if (id === null) return Response.json({ error: "Not found" }, { status: 404 });
   const body = await request.json().catch(() => null);
   const until: string | null = body?.until ?? null;
 

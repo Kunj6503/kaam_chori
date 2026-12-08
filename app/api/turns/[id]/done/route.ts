@@ -5,12 +5,14 @@ import { todayInHouse, addDays, deadlineFor, prettyDate } from "@/lib/dates";
 import { createNextTurn, closeOverdueTurns } from "@/lib/turns";
 import { sendToEveryone } from "@/lib/push";
 import { checklistFor } from "@/lib/checklist";
+import { parseId } from "@/lib/ids";
 
 export async function POST(request: Request, ctx: RouteContext<"/api/turns/[id]/done">) {
   const me = await getSessionMember();
   if (!me) return Response.json({ error: "Not logged in" }, { status: 401 });
 
-  const { id } = await ctx.params;
+  const id = parseId((await ctx.params).id);
+  if (id === null) return Response.json({ error: "Not found" }, { status: 404 });
   const today = todayInHouse();
   await closeOverdueTurns(today);
 

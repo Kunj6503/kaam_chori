@@ -2,12 +2,14 @@
 // They rejoin at the end of the rotation with their old email and password (if they had one).
 import { sql, transaction, LOCK } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
+import { parseId } from "@/lib/ids";
 
 export async function POST(_request: Request, ctx: RouteContext<"/api/admin/members/[id]/restore">) {
   const me = await requireAdmin();
   if (me instanceof Response) return me;
 
-  const { id } = await ctx.params;
+  const id = parseId((await ctx.params).id);
+  if (id === null) return Response.json({ error: "Not found" }, { status: 404 });
   // Back at the end of the order, worked out inside the same locked transaction as adds and moves
   const results = await transaction([
     sql`SELECT pg_advisory_xact_lock(${LOCK.rotationOrder}, 0)`,

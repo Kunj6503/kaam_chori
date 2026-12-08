@@ -9,6 +9,7 @@ import { sql } from "@/lib/db";
 import { getSessionMember } from "@/lib/session";
 import { todayInHouse, addDays, deadlineFor } from "@/lib/dates";
 import { sendToEveryone } from "@/lib/push";
+import { parseId } from "@/lib/ids";
 
 type TurnRow = {
   id: number;
@@ -23,7 +24,8 @@ export async function POST(_request: Request, ctx: RouteContext<"/api/turns/[id]
   const me = await getSessionMember();
   if (!me) return Response.json({ error: "Not logged in" }, { status: 401 });
 
-  const { id } = await ctx.params;
+  const id = parseId((await ctx.params).id);
+  if (id === null) return Response.json({ error: "Not found" }, { status: 404 });
   const rows = (await sql`
     SELECT t.id, t.member_id, m.name, t.week_start::text AS week_start, t.status,
            t.extended_until::text AS extended_until

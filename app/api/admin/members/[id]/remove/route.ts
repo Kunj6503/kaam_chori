@@ -4,12 +4,14 @@
 import { sql } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { sendToMembers } from "@/lib/push";
+import { parseId } from "@/lib/ids";
 
 export async function POST(_request: Request, ctx: RouteContext<"/api/admin/members/[id]/remove">) {
   const me = await requireAdmin();
   if (me instanceof Response) return me;
 
-  const { id } = await ctx.params;
+  const id = parseId((await ctx.params).id);
+  if (id === null) return Response.json({ error: "Not found" }, { status: 404 });
   const memberId = Number(id);
   if (memberId === me.id) {
     return Response.json({ error: "You can't remove yourself (you're the admin)" }, { status: 400 });

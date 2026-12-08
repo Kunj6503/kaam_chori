@@ -6,12 +6,14 @@ import { requireAdmin } from "@/lib/admin";
 import { openPaybacks } from "@/lib/turns";
 import { planNext, type Member } from "@/lib/rotation";
 import { sendToEveryone } from "@/lib/push";
+import { parseId } from "@/lib/ids";
 
 export async function POST(_request: Request, ctx: RouteContext<"/api/turns/[id]/forgive">) {
   const me = await requireAdmin();
   if (me instanceof Response) return me;
 
-  const { id } = await ctx.params;
+  const id = parseId((await ctx.params).id);
+  if (id === null) return Response.json({ error: "Not found" }, { status: 404 });
   const rows = await sql`
     SELECT t.id, t.member_id, t.slot_member_id, t.status, t.kind, t.week_start::text AS week_start, m.name
     FROM turns t JOIN members m ON m.id = t.member_id WHERE t.id = ${Number(id)}`;

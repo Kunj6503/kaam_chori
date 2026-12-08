@@ -3,12 +3,14 @@
 // swapped, so two taps at once can't leave two people on the same position.
 import { sql, transaction, LOCK } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
+import { parseId } from "@/lib/ids";
 
 export async function POST(request: Request, ctx: RouteContext<"/api/admin/members/[id]/move">) {
   const me = await requireAdmin();
   if (me instanceof Response) return me;
 
-  const { id } = await ctx.params;
+  const id = parseId((await ctx.params).id);
+  if (id === null) return Response.json({ error: "Not found" }, { status: 404 });
   const memberId = Number(id);
   const body = await request.json().catch(() => null);
   const direction = body?.direction;

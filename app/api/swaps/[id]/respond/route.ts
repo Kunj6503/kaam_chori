@@ -7,12 +7,14 @@ import { sendToMembers } from "@/lib/push";
 import { applySwap, SWAP_PHASES } from "@/lib/swaps";
 import { todayInHouse } from "@/lib/dates";
 import { getPhase } from "@/lib/rotation";
+import { parseId } from "@/lib/ids";
 
 export async function POST(request: Request, ctx: RouteContext<"/api/swaps/[id]/respond">) {
   const me = await getSessionMember();
   if (!me) return Response.json({ error: "Not logged in" }, { status: 401 });
 
-  const { id } = await ctx.params;
+  const id = parseId((await ctx.params).id);
+  if (id === null) return Response.json({ error: "Not found" }, { status: 404 });
   const body = await request.json().catch(() => null);
   const accept = body?.accept === true;
 
