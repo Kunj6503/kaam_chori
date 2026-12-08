@@ -1,9 +1,11 @@
-// GET /api/turns/history → the last 12 finished weeks, newest first
+// GET /api/turns/history (signed in) → the last 20 finished weeks, newest first
 import { connection } from "next/server";
 import { sql } from "@/lib/db";
+import { getSessionMember } from "@/lib/session";
 
 export async function GET() {
   await connection();
+  if (!(await getSessionMember())) return Response.json({ error: "Not logged in" }, { status: 401 });
   try {
     const turns = await sql`
       SELECT t.id, m.id AS member_id, m.name, s.name AS slot_name, t.week_start::text AS week_start, t.kind, t.status, t.extended, t.swapped, t.excused, t.done_at,

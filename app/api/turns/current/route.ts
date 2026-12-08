@@ -1,6 +1,7 @@
-// GET /api/turns/current → this week's turn, last week's, the next 3 weeks, and open swap requests
+// GET /api/turns/current (signed in) → this week's turn, last week's, the next 3 weeks, and open swap requests
 import { connection } from "next/server";
 import { sql } from "@/lib/db";
+import { getSessionMember } from "@/lib/session";
 import { todayInHouse, deadlineFor, latestExtension } from "@/lib/dates";
 import { closeOverdueTurns, openPaybacks } from "@/lib/turns";
 import { checklistFor } from "@/lib/checklist";
@@ -26,6 +27,8 @@ type TurnRow = {
 
 export async function GET() {
   await connection(); // always read fresh data, never a copy saved at build time
+  // Signed-in housemates only: this has the address, names and the whole schedule
+  if (!(await getSessionMember())) return Response.json({ error: "Not logged in" }, { status: 401 });
   try {
     // First close any week that ended without being done (normally the daily job does this)
     await closeOverdueTurns(todayInHouse());
