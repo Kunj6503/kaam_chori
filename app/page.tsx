@@ -178,6 +178,7 @@ export default function Home() {
     setAddress(d.address ?? "");
     if (historyRes.ok) setHistory(historyRes.data.turns ?? []);
     setLoadError("");
+    setError(""); // an old "No connection" goes away once loading works again
     setLoaded(true);
   }, [router]);
 
@@ -351,7 +352,13 @@ export default function Home() {
         )}
       </header>
 
-      {error && <p className="notice error" role="alert">{error}</p>}
+      {/* Floats at the bottom, so it is seen even when scrolled down to the checklist */}
+      {error && (
+        <div className="float-error" role="alert">
+          <span>{error}</span>
+          <button className="link" onClick={() => setError("")} aria-label="Dismiss">✕</button>
+        </div>
+      )}
 
       {!loaded && !loadError && (
         <div aria-busy="true" aria-label="Loading">
