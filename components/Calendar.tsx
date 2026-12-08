@@ -49,7 +49,7 @@ function MonthView({ weeks, today, big }: { weeks: CalendarWeek[]; today: string
   const [month, setMonth] = useState(() => monthStart(today));
   const [picked, setPicked] = useState<string | null>(null);
 
-  // weekOf: date → the week whose Fri/Sat/Sun it is (for tap details)
+  // weekOf: date → the week that day belongs to, Friday to Monday (for tap details)
   // shaded: only the next turn to be done; initials: Saturday → week, for every other week
   const { weekOf, shaded, initials, cleaned } = useMemo(() => {
     const weekOf = new Map<string, CalendarWeek>();
@@ -58,7 +58,9 @@ function MonthView({ weeks, today, big }: { weeks: CalendarWeek[]; today: string
     const cleaned = new Map<string, CalendarWeek>();
     const focus = weeks.find((w) => w.state !== "past"); // weeks come oldest first
     for (const w of weeks) {
-      for (let i = 0; i < 3; i++) weekOf.set(addDays(w.week_start, i), w);
+      // Every day of the turn, Friday to Monday (or to the extended day)
+      const end = w.deadline ?? addDays(w.week_start, 3);
+      for (let d = w.week_start; d <= end; d = addDays(d, 1)) weekOf.set(d, w);
       if (w === focus) for (let i = 0; i < 3; i++) shaded.set(addDays(w.week_start, i), w);
       else initials.set(addDays(w.week_start, 1), w);
       if (w.done_day) cleaned.set(w.done_day, w);
@@ -83,6 +85,10 @@ function MonthView({ weeks, today, big }: { weeks: CalendarWeek[]; today: string
     if (done) return `${done.name} cleaned on ${prettyDate(date)}${done.status === "late" ? " (late)" : ""}`;
     const w = weekOf.get(date);
     if (!w) return `${prettyDate(date)}: no cleaning scheduled`;
+    // Monday (or the extended day): the last day to clean
+    if (w.state !== "past" && date === (w.deadline ?? addDays(w.week_start, 3))) {
+      return `${prettyDate(date)}: last day for ${w.name} to clean`;
+    }
     if (w.state === "upcoming") return `${w.name}'s weekend, from ${prettyDate(w.week_start)}`;
     if (w.state === "current") return `${w.name} is on duty this weekend`;
     if (w.status === "missed") return `${w.name}'s weekend of ${prettyDate(w.week_start)}: ${w.excused ? "missed, excused" : "missed"}`;
