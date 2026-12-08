@@ -221,7 +221,10 @@ export default function Home() {
     setChecking(false);
     setTicked([]);
     if (path.endsWith("/done")) setCelebrate(res.data.next?.name ?? "");
-    else if (success) setToast(success);
+    else {
+      setCelebrate(""); // e.g. after Undo the "Nice work!" no longer fits
+      if (success) setToast(success);
+    }
     load();
   }
 
