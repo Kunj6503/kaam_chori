@@ -2,10 +2,11 @@
 import { scryptSync, randomBytes, timingSafeEqual } from "node:crypto";
 import { MIN_PASSWORD } from "./password-rules";
 
-// 8 to 128 characters (long passphrases welcome)
+// 8 to 128 characters (long passphrases welcome), and not only spaces
 export function passwordProblem(password: string): string | null {
   if (password.length < MIN_PASSWORD) return `Password must be at least ${MIN_PASSWORD} characters`;
   if (password.length > 128) return "Password is too long";
+  if (password.trim() === "") return "Password can't be only spaces";
   return null;
 }
 
