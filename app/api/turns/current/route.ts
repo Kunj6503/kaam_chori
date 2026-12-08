@@ -37,8 +37,8 @@ export async function GET() {
     const turns = (await sql`
       SELECT t.id, t.week_start::text AS week_start, t.kind, t.status, t.extended_until::text AS extended_until, t.swapped, t.done_at,
              t.member_id, t.slot_member_id, t.excused, m.name, s.name AS slot_name,
-             CASE WHEN p.used_turn_id IS NULL THEN p.member_id END AS swap_from_id,
-             CASE WHEN p.used_turn_id IS NULL THEN f.name END AS swap_from_name
+             CASE WHEN p.used_turn_id IS NULL AND f.active THEN p.member_id END AS swap_from_id,
+             CASE WHEN p.used_turn_id IS NULL AND f.active THEN f.name END AS swap_from_name
       FROM turns t
       JOIN members m ON m.id = t.member_id
       JOIN members s ON s.id = t.slot_member_id
