@@ -1,5 +1,5 @@
 "use client";
-// Settings row: Auto (time of day) / Light / Dark
+// Settings row: Auto (time of day) / Light / Dark (default)
 import { useEffect, useState } from "react";
 import { getPref, setPref, type ThemePref } from "@/lib/theme";
 
@@ -10,7 +10,7 @@ const OPTIONS: { value: ThemePref; label: string }[] = [
 ];
 
 export default function AppearanceRow() {
-  const [pref, setState] = useState<ThemePref>("auto");
+  const [pref, setState] = useState<ThemePref>("dark");
   useEffect(() => {
     // read the saved choice once in the browser
     // eslint-disable-next-line react-hooks/set-state-in-effect

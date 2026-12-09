@@ -24,7 +24,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // data-theme / data-time are set by the script below before the page paints
-    <html lang="en" data-theme="light" data-time="morning" suppressHydrationWarning>
+    <html lang="en" data-theme="dark" data-time="morning" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: INSTALL_SCRIPT }} />

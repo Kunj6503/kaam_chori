@@ -103,7 +103,7 @@ The problems are in four areas: **double taps and two people acting at once** (n
 
 ## 4. Bugs
 
-Line numbers point at the most likely place to fix. Screenshots are in `test-screenshots/`.
+Line numbers point at the most likely place to fix. (The screenshots taken during the test were deleted after all bugs were fixed.)
 
 ### Critical / High
 
@@ -171,7 +171,6 @@ Line numbers point at the most likely place to fix. Screenshots are in `test-scr
 - Actual:
   - (a) The server answers 500 because `Number(undefined)` reaches SQL.
   - The page then shows nothing, and **every button on the board stays disabled** until reload.
-  - Screenshots: `bug-feedback-stuck.png`, `bug-offline-board.png`.
 - Likely place:
   - `app/api/notes/route.ts:63`: check `turnId` before querying.
   - `app/board/page.tsx:42`: `res.json()` throws on an empty response, so `busy` never resets. Use `api()` from `lib/client.ts`, like the home page does.
@@ -397,5 +396,5 @@ Sign in → Forgot password? (email carried over, nice) → Email me a reset lin
 - **Test branch (`DATABASE_URL` in `.env.local`):** reset with `db:reset` at the end. It's in a fresh state: 4 housemates, Trupti on duty for the week of Dec 4, no emails or passwords, no updates, swaps, posts or reminder phones. **One profile photo is left** (Kunj's, copied from the real database when the branch was made) because reset doesn't clear photos (BUG-30).
 - **`.env.local` still points at the test branch**, so the bug fixes can be tested safely. When you're done, switch back: rename `DATABASE_URL` → `DATABASE_URL_TEST` and `DATABASE_URL_ORIGINAL` → `DATABASE_URL`.
 - **Your server on port 3000** was left running. Next.js reloads `.env.local`, so it is probably on the test branch now.
-- **Screenshots:** 51 files in `test-screenshots/`. Home-screen shots use test dates, so a week may appear to start on a Tuesday.
+- **Screenshots:** 51 were taken during the test and deleted once all bugs were fixed.
 - **Temp files:** the copied app, scripts and browsers are in the scratchpad folder outside the project. No app code was changed and no Git commands were run.

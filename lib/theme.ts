@@ -1,6 +1,6 @@
-// Theme by time of day. "auto" (default) = light from 5 am to 8 pm, dark at night,
+// Dark mode by default. "auto" = by time of day: light from 5 am to 8 pm, dark at night,
 // with a different hero colour for morning, afternoon and evening.
-// Someone can override it on their phone with Light or Dark (saved in this browser only).
+// Someone can pick Auto or Light on their phone (saved in this browser only).
 export type ThemePref = "auto" | "light" | "dark";
 export type TimeOfDay = "morning" | "afternoon" | "evening" | "night";
 
@@ -14,8 +14,8 @@ export function timeOfDay(hour: number): TimeOfDay {
 // Runs before the page paints (inlined in app/layout.tsx), so there's no flash of the wrong theme.
 // Keep it in sync with timeOfDay() above.
 export const THEME_SCRIPT = `(function(){
-  var pref = "auto";
-  try { pref = localStorage.getItem("theme") || "auto"; } catch (e) {}
+  var pref = "dark";
+  try { pref = localStorage.getItem("theme") || "dark"; } catch (e) {}
   var h = new Date().getHours();
   var t = (h < 5 || h >= 20) ? "night" : h < 11 ? "morning" : h < 17 ? "afternoon" : "evening";
   var theme = pref === "auto" ? (t === "night" ? "dark" : "light") : pref;
@@ -34,15 +34,15 @@ export function applyTheme() {
 export function getPref(): ThemePref {
   try {
     const value = localStorage.getItem("theme");
-    return value === "light" || value === "dark" ? value : "auto";
+    return value === "light" || value === "auto" ? value : "dark";
   } catch {
-    return "auto";
+    return "dark";
   }
 }
 
 export function setPref(pref: ThemePref) {
   try {
-    if (pref === "auto") localStorage.removeItem("theme");
+    if (pref === "dark") localStorage.removeItem("theme"); // dark is the default
     else localStorage.setItem("theme", pref);
   } catch {
     // storage blocked: the choice just won't be remembered

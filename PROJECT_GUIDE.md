@@ -111,6 +111,8 @@ npm run icons          # remake every icon size (after replacing assets/logo.jpg
 curl -H "Authorization: Bearer <CRON_SECRET>" "http://localhost:3000/api/cron/morning?today=2026-12-07"
 ```
 
+**iPhone install guide for housemates:** a picture guide (Safari → Share → Add to Home Screen → sign in → reminders) lives in `Claude outputs/install-guide/` and is published as a Claude artifact you can share.
+
 ## Deploy (Vercel)
 1. Push the repo to GitHub, then import it at vercel.com (sign in with kunj652003@gmail.com). Framework: Next.js, no other settings to change.
 2. In Vercel → Project → Settings → Environment Variables, add from `.env.local`: `DATABASE_URL`, `SESSION_SECRET`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET`, and (for invite/reset emails) `GMAIL_USER`, `GMAIL_APP_PASSWORD`. Not needed: `ADMIN_PIN`, `HOUSE_CODE`, `DATABASE_URL_POOLED`. `APP_URL` can be left out: Vercel fills in the address itself.
@@ -198,9 +200,9 @@ curl -H "Authorization: Bearer <CRON_SECRET>" "http://localhost:3000/api/cron/mo
 | `components/ConfirmSheet.tsx` | iOS-style confirmation sheet | home page |
 | `app/api/health/route.ts` | Health check for monitoring | uptime monitors |
 | `tests/*.test.ts` | Automated tests (`npm test`): rotation, personal reminders, passwords, avatars | you |
-| `lib/theme.ts` | Time-of-day theme rules, the pre-paint script, Light/Dark override | layout, `AppearanceRow`, `ThemeClock` |
+| `lib/theme.ts` | Dark by default; Auto (time of day) and Light options, the pre-paint script | layout, `AppearanceRow`, `ThemeClock` |
 | `components/ThemeClock.tsx` | Re-checks the time every 5 minutes / when the app reopens | layout |
-| `components/AppearanceRow.tsx` | Auto / Light / Dark picker | home page |
+| `components/AppearanceRow.tsx` | Auto / Light / Dark (default) picker | home page |
 | `app/settings/page.tsx` | Settings + profile | avatar on home |
 | `app/api/me/profile/route.ts` | Your profile + cleaning stats | Settings |
 | `components/Tour.tsx` | First-time intro steps | home page |
@@ -334,7 +336,7 @@ Every `:id` in a URL must be a whole number; anything else (`abc`, `1.5`, `-1`) 
 - **Push via `web-push` + VAPID keys:** the standard way to send Web Push; works on iPhone only when the app is opened from the Home Screen (iOS 16.4+).
 
 ## Design
-"Sunny": warm and encouraging, iOS-style. Warm canvas `#fbf7f1`, white cards, ink `#2b2118`, orange accent `#d8692a`; on your own week the hero card is a sunrise gradient with "You're up! You've got this 💪", a days-left ring and a dark "Let's do it" button. Below it: a house streak card (finished weeks in a row without a miss), a thank-you card for last week's cleaner, and "Next up" tiles in each person's colour. After submitting, a full-screen "Nice work!" moment appears: the mascot jumps and sparkles burst (`components/Celebration.tsx`; still picture with Reduce Motion). **Theme follows the time of day** (phone's clock): morning 5–11 sunrise peach card, afternoon 11–5 sunny yellow, evening 5–8 sunset coral→lavender, night 8 pm–5 am dark mode (neutral greys, orange highlights). The greeting changes too (Morning ☀️ / Hey 👋 / Evening 🌇 / Night 🌙). It switches by itself while the app is open. **Appearance** on the home screen: Auto (default) / Light / Dark, saved on that phone only. A tiny script in `app/layout.tsx` sets `data-theme` and `data-time` on `<html>` before the page shows, so there's no flash. Large titles and names use SF Pro Rounded (`ui-rounded`) on iPhone; body text uses the system font. Lists are grouped inset lists like iOS Settings. The home screen's hero card shows who's on duty with a day strip (Fri–Mon plus extension days). All colors are CSS variables at the top of `app/globals.css`. The page pads around the notch and home bar (`viewportFit: "cover"` + `env(safe-area-inset-*)`).
+"Sunny": warm and encouraging, iOS-style. Warm canvas `#fbf7f1`, white cards, ink `#2b2118`, orange accent `#d8692a`; on your own week the hero card is a sunrise gradient with "You're up! You've got this 💪", a days-left ring and a dark "Let's do it" button. Below it: a house streak card (finished weeks in a row without a miss), a thank-you card for last week's cleaner, and "Next up" tiles in each person's colour. After submitting, a full-screen "Nice work!" moment appears: the mascot jumps and sparkles burst (`components/Celebration.tsx`; still picture with Reduce Motion). **Dark mode by default** (Dec 2026): a phone with no saved choice opens in dark mode, and the installed app's splash screen is dark too (`app/manifest.ts`). Picking **Auto** in Appearance makes the **theme follow the time of day** (phone's clock): morning 5–11 sunrise peach card, afternoon 11–5 sunny yellow, evening 5–8 sunset coral→lavender, night 8 pm–5 am dark mode (neutral greys, orange highlights). The greeting changes too (Morning ☀️ / Hey 👋 / Evening 🌇 / Night 🌙). It switches by itself while the app is open. **Appearance** on the home screen: Auto / Light / Dark (default), saved on that phone only. People who already picked Light or Auto keep their choice. A tiny script in `app/layout.tsx` sets `data-theme` and `data-time` on `<html>` before the page shows, so there's no flash. Large titles and names use SF Pro Rounded (`ui-rounded`) on iPhone; body text uses the system font. Lists are grouped inset lists like iOS Settings. The home screen's hero card shows who's on duty with a day strip (Fri–Mon plus extension days). All colors are CSS variables at the top of `app/globals.css`. The page pads around the notch and home bar (`viewportFit: "cover"` + `env(safe-area-inset-*)`).
 
 ## Reliability (professional touches)
 - **No blank screens:** a loading placeholder while data loads; if loading fails, a clear message with **Try again**; no internet → "No connection. Check your internet and try again." (`lib/client.ts` never throws). An error after a tap floats at the bottom of the screen (seen even when scrolled down) and clears by itself once loading works again. If a tap is refused because the week changed on another phone (409), the home screen reloads first.
@@ -397,6 +399,7 @@ Every `:id` in a URL must be a whole number; anything else (`abc`, `1.5`, `-1`) 
 - [x] Address editable in House settings, updates feed + bell badge
 - [x] Sunny design, loading/error states, toasts, confirm sheets, auto-refresh, tests, health check
 - [x] Theme by time of day + Appearance override
+- [x] Dark mode by default
 - [x] Separate Settings page with profile, first-time intro
 - [x] Roast card on the home screen
 - [x] Full test (`TEST_REPORT.md`) and all 33 bugs fixed (parallel taps, lockout, swaps cut-off, moved-out people, reminders after log out, accessibility…). Needs `npm run db:setup` once on the real database (new `activity.note_id` column)

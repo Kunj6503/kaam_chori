@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaam Chori on iPhone</title>
+<meta name="claude:search" content="A step-by-step picture guide for adding the Kaam Chori cleaning app to an iPhone Home Screen with Safari, then signing in and turning on reminders. Each step shows a drawn iPhone screen with the button to tap circled. Like an app's how-to install card.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, friendly how-to for housemates
+   IDEA the printed instruction card that comes in an app box: numbered phones, the button circled
+   PICTURE six drawn iPhone screens, the button to tap ringed in orange
+   COLOUR the app's cream ground, warm brown ink, orange #d9622b accent
+   TYPE Figtree 800 titles, Figtree text
+   LAYOUT title band, then steps in a 3-column grid on laptop, 2 at 720px, 1 on phone */
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f1,#1b1410);--ink:light-dark(#2a1f17,#f6ece2);--soft:light-dark(#7a6656,#c4b2a2);--card:light-dark(#fff,#261c16);--line:light-dark(#eadfd3,#3a2c22);--or:#d9622b;--orbg:light-dark(#f7e4d6,#3b2416)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.top{background:var(--or);color:#fff}
+.top .wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.top img{width:84px;height:84px;border-radius:20px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.top div{flex:1 1 320px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;font-weight:800;text-wrap:balance}
+.top p{margin:0;font-size:17px;max-width:60ch}
+.url{display:inline-block;background:rgba(255,255,255,.2);padding:2px 10px;border-radius:8px;font-weight:600;white-space:nowrap}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px;list-style:none;margin:0;padding:0}
+.step{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.num{display:flex;gap:12px;align-items:baseline}
+.num b{flex:none;width:34px;height:34px;border-radius:50%;background:var(--or);color:#fff;display:grid;place-items:center;font-size:17px}
+h2{font-size:20px;line-height:1.2;margin:0;font-weight:800}
+.step p{margin:0;color:var(--soft)}
+.step p strong{color:var(--ink)}
+/* phone */
+.ph{align-self:center;width:min(230px,100%);aspect-ratio:9/18.5;border-radius:34px;border:7px solid #1d1a18;background:#fff;position:relative;overflow:hidden;color:#111;font-family:-apple-system,system-ui,sans-serif;font-size:12px;box-shadow:0 10px 26px rgba(60,30,10,.14)}
+.sb{position:absolute;top:0;left:0;right:0;height:26px;display:flex;justify-content:space-between;align-items:center;padding:0 18px;font-weight:600;font-size:11px;z-index:3}
+.sb::after{content:"";position:absolute;left:50%;top:6px;width:62px;height:16px;background:#1d1a18;border-radius:10px;transform:translateX(-50%)}
+.ph .shot{position:absolute;inset:26px 0 0;width:100%;height:calc(100% - 26px);object-fit:cover;object-position:top}
+.bar{position:absolute;left:0;right:0;bottom:0;background:#f4f4f6;border-top:1px solid #ddd;padding:7px 10px 14px}
+.addr{background:#e4e4e8;border-radius:10px;padding:6px;text-align:center;font-size:11px;margin-bottom:7px}
+.tools{display:flex;justify-content:space-around;align-items:center;color:#0a7aff}
+.tools svg{width:20px;height:20px;display:block}
+.ring{position:relative;border-radius:12px}
+.ring::after{content:"";position:absolute;inset:-6px;border:3px solid var(--or);border-radius:inherit;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08);opacity:.55}}
+@media(prefers-reduced-motion:reduce){.ring::after{animation:none}}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#f2f2f7;border-radius:14px 14px 0 0;padding:10px 10px 16px}
+.sh-head{display:flex;gap:8px;align-items:center;background:#fff;border-radius:10px;padding:7px;margin-bottom:8px}
+.sh-head img{width:30px;height:30px;border-radius:7px}
+.sh-head small{display:block;color:#888;font-size:10px}
+.apps{display:flex;gap:8px;justify-content:space-between;margin-bottom:8px}
+.apps i{width:34px;height:34px;border-radius:9px;background:#d9d9de}
+.list{background:#fff;border-radius:10px}
+.list div{display:flex;justify-content:space-between;align-items:center;padding:7px 9px;border-bottom:1px solid #eee}
+.list div:last-child{border:0}
+.list svg{width:15px;height:15px}
+.list .ring{border-radius:8px;font-weight:700}
+.nav{position:absolute;top:26px;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:12px 12px;background:#f2f2f7;font-weight:600}
+.nav span{color:#0a7aff;font-weight:400}
+.nav .ring{font-weight:700;padding:0 4px}
+.addcard{position:absolute;top:74px;left:10px;right:10px;background:#fff;border-radius:10px;padding:10px;display:flex;gap:10px}
+.addcard img{width:46px;height:46px;border-radius:11px}
+.addcard div{flex:1;font-size:12px}
+.addcard u{display:block;text-decoration:none;border-bottom:1px solid #ddd;padding-bottom:5px;margin-bottom:5px;font-weight:600}
+.addcard small{color:#888}
+.tog{position:absolute;top:150px;left:10px;right:10px;background:#fff;border-radius:10px;padding:9px 10px;display:flex;justify-content:space-between;align-items:center}
+.sw{width:34px;height:20px;border-radius:10px;background:#34c759;position:relative}
+.sw::after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.home{background:linear-gradient(160deg,#f0a36d,#b9462a 60%,#5e2216)}
+.grid{position:absolute;top:44px;left:14px;right:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 10px;justify-items:center}
+.grid i{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.35)}
+.grid .app{display:flex;flex-direction:column;align-items:center;gap:3px;color:#fff;font-size:9px;font-weight:600}
+.grid .app img{width:38px;height:38px;border-radius:10px;display:block}
+.dock{position:absolute;left:10px;right:10px;bottom:12px;height:56px;border-radius:20px;background:rgba(255,255,255,.3);display:flex;justify-content:space-around;align-items:center}
+.dock i{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.45)}
+.signin{position:absolute;left:6px;right:6px;top:71%;height:7.4%;border-radius:12px}
+.alert{position:absolute;left:22px;right:22px;top:34%;background:rgba(245,245,247,.97);border-radius:14px;text-align:center;overflow:hidden}
+.alert p{margin:0;padding:12px 10px;font-size:12px;color:#111!important}
+.alert p b{display:block;margin-bottom:3px}
+.alert div{display:flex;border-top:1px solid #ccc}
+.alert span{flex:1;padding:8px;color:#0a7aff}
+.alert span+span{border-left:1px solid #ccc;font-weight:700}
+.alert .ring{border-radius:8px}
+.set{position:absolute;inset:26px 0 0;background:#fbf7f1;padding:14px 12px;color:#2a1f17}
+.set h3{margin:4px 0 12px;font-size:20px}
+.row{background:#fff;border-radius:12px;padding:10px;margin-bottom:8px;font-size:11px;color:#7a6656}
+.row b{display:block;color:#2a1f17;font-size:12px}
+.note{font-size:13px;color:var(--soft);margin:22px 0 0}
+.more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.more section{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px 22px}
+.more h2{margin-bottom:8px}
+.more ul{margin:0;padding-left:20px}
+.more li{margin:6px 0}
+kbd{font:inherit;font-weight:700;background:var(--orbg);padding:1px 7px;border-radius:6px;white-space:nowrap}
+@media(max-width:960px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.steps,.more{grid-template-columns:minmax(0,1fr)}.top img{width:64px;height:64px}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <img src="icon.png" alt="Kaam Chori app icon">
+    <div>
+      <h1>Put Kaam Chori on your iPhone</h1>
+      <p>Two minutes, once. Afterwards it opens full screen from its own icon, and reminders work. Start in <strong>Safari</strong> at <span class="url">kaamchori.vercel.app</span></p>
+    </div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap">
+    <ol class="steps">
+      <li class="step">
+        <div class="num"><b>1</b><h2>Open the site in Safari and tap Share</h2></div>
+        <div class="ph" aria-hidden="true">
+          <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+          <img class="shot" src="login.png" alt="">
+          <div class="bar">
+            <div class="addr">🔒 kaamchori.vercel.app</div>
+            <div class="tools">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+              <span class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 8l5-5 5 5M6 12H5v9h14v-9h-1"/></svg></span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h6a2 2 0 012 2v13a2 2 0 00-2-2H4zM20 5h-6a2 2 0 00-2 2v13a2 2 0 012-2h6z"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="7" width="12" height="13" rx="2"/><path d="M8 4h10a2 2 0 012 2v10"/></svg>
+            </div>
+          </div>
+        </div>
+        <p>Type the address in <strong>Safari</strong> (or tap your invite link). Then tap <kbd>Share</kbd>, the square with an arrow pointing up. On the newest iPhones, tap <kbd>•••</kbd> at the bottom first, then <kbd>Share</kbd>.</p>
+      </li>
+
+      <li class="step">
+        <div class="num"><b>2</b><h2>Tap “Add to Home Screen”</h2></div>
+        <div class="ph" aria-hidden="true">
+          <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+          <img class="shot" src="login.png" alt="">
+          <div class="dim"></div>
+          <div class="sheet">
+            <div class="sh-head"><img src="icon.png" alt=""><div>Kaam Chori<small>kaamchori.vercel.app</small></div></div>
+            <div class="apps"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="list">
+              <div>Copy <span>⧉</span></div>
+              <div>Add to Reading List <span>👓</span></div>
+              <div>Add Bookmark <span>📖</span></div>
+              <div class="ring">Add to Home Screen <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></div>
+              <div>Find on Page <span>🔍</span></div>
+            </div>
+          </div>
+        </div>
+        <p>Scroll down the list a little. Don't see it? Tap <kbd>View More</kbd> or <kbd>Edit Actions</kbd> at the bottom of the list.</p>
+      </li>
+
+      <li class="step">
+        <div class="num"><b>3</b><h2>Keep “Open as Web App” on and tap Add</h2></div>
+        <div class="ph" aria-hidden="true" style="background:#f2f2f7">
+          <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="nav"><span>Cancel</span>Add to Home Screen<span class="ring" style="color:#0a7aff">Add</span></div>
+          <div class="addcard"><img src="icon.png" alt=""><div><u>Kaam Chori</u><small>kaamchori.vercel.app</small></div></div>
+          <div class="tog">Open as Web App <span class="sw"></span></div>
+        </div>
+        <p>The name <strong>Kaam Chori</strong> is filled in for you. If you see an <strong>Open as Web App</strong> switch, leave it green. Then tap <kbd>Add</kbd> at the top right.</p>
+      </li>
+
+      <li class="step">
+        <div class="num"><b>4</b><h2>Open it from the new icon</h2></div>
+        <div class="ph home" aria-hidden="true">
+          <div class="sb" style="color:#fff"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="grid">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            <i></i><i></i><i></i>
+            <span class="app"><span class="ring" style="border-radius:10px"><img src="icon.png" alt=""></span>Kaam Chori</span>
+          </div>
+          <div class="dock"><i></i><i></i><i></i><i></i></div>
+        </div>
+        <p>The broom guy is now on your Home Screen. <strong>From now on, always open the app from this icon</strong>, not from Safari.</p>
+      </li>
+
+      <li class="step">
+        <div class="num"><b>5</b><h2>Sign in once, inside the app</h2></div>
+        <div class="ph" aria-hidden="true">
+          <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+          <img class="shot" src="login.png" alt="">
+          <span class="signin ring"></span>
+        </div>
+        <p>Enter your email and password and tap <kbd>Sign in</kbd>. The icon keeps its own login separate from Safari, so you sign in here even if you already did in Safari. After that, you stay signed in.</p>
+      </li>
+
+      <li class="step">
+        <div class="num"><b>6</b><h2>Turn on reminders</h2></div>
+        <div class="ph" aria-hidden="true">
+          <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="set">
+            <h3>Settings</h3>
+            <div class="row"><b>🔔 Turn on reminders</b>Get a nudge when it's your week.</div>
+            <div class="row"><b>Send a test</b>Check that reminders arrive.</div>
+          </div>
+          <div class="dim"></div>
+          <div class="alert">
+            <p><b>“Kaam Chori” Would Like to Send You Notifications</b>Notifications may include alerts, sounds and icon badges.</p>
+            <div><span>Don't Allow</span><span class="ring">Allow</span></div>
+          </div>
+        </div>
+        <p>Go to <kbd>Settings</kbd> → <kbd>Turn on reminders</kbd> → <kbd>Allow</kbd>. Then tap <kbd>Send a test</kbd>. If the test arrives, you're done.</p>
+      </li>
+    </ol>
+    <p class="note">The screens are drawings, so your iPhone may look slightly different depending on its iOS version. The buttons are the same.</p>
+  </div>
+</main>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap more">
+    <section>
+      <h2>Using Chrome on iPhone?</h2>
+      <p style="margin:0">That works too, on iOS 16.4 or newer. Open <strong>kaamchori.vercel.app</strong> in Chrome, tap the <kbd>Share</kbd> icon at the right of the address bar, then <kbd>Add to Home Screen</kbd>. Then follow steps 3 to 6 above.</p>
+    </section>
+    <section>
+      <h2>If something's off</h2>
+      <ul>
+        <li><strong>No reminders?</strong> They only work when the app is opened from the Home Screen icon. Check iPhone Settings → Notifications → Kaam Chori.</li>
+        <li><strong>Asked to sign in again?</strong> That's normal the first time you open it from the icon.</li>
+        <li><strong>No password yet?</strong> Use the invite email from Kunj, or tap <kbd>Forgot password?</kbd> on the sign-in screen.</li>
+      </ul>
+    </section>
+  </div>
+</section>
+</body>
+</html>
