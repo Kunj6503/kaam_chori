@@ -1,19 +1,11 @@
 // Who is using the app? The cookie holds "memberId:sessionVersion" plus a signature,
 // so nobody can edit it to pretend to be someone else. Bumping session_version in the
 // database (password change, removal) logs that person out on every phone.
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { sql } from "./db";
-
-const COOKIE_NAME = "house_member";
+import { COOKIE_NAME, readSignedCookie, sign } from "./session-cookie";
 
 export type SessionMember = { id: number; name: string; is_admin: boolean };
-
-function sign(value: string): string {
-  const secret = process.env.SESSION_SECRET;
-  if (!secret) throw new Error("SESSION_SECRET is missing. Add it to .env.local");
-  return createHmac("sha256", secret).update(value).digest("hex");
-}
 
 // Stay logged in: 400 days is the longest browsers allow, and renewSession() restarts
 // the clock every time the app is opened, so in practice you're never logged out.
@@ -46,19 +38,10 @@ export async function clearSession() {
 export async function getSessionMember(): Promise<SessionMember | null> {
   const cookieStore = await cookies();
   const raw = cookieStore.get(COOKIE_NAME)?.value;
-  if (!raw) return null;
+  const cookie = readSignedCookie(raw);
+  if (!cookie) return null; // missing or tampered with
 
-  const [value, signature] = raw.split(".");
-  if (!value || !signature) return null;
-  const expected = sign(value);
-  if (
-    signature.length !== expected.length ||
-    !timingSafeEqual(Buffer.from(signature), Buffer.from(expected))
-  ) {
-    return null; // cookie was tampered with
-  }
-
-  const [id, version] = value.split(":").map(Number);
+  const { id, version } = cookie;
   const rows = await sql`
     SELECT id, name, is_admin FROM members
     WHERE id = ${id} AND active AND session_version = ${version}`;

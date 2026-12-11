@@ -68,6 +68,8 @@ Swap rules: only the person on duty (or the admin) can ask; the other person (or
 
 **Login (email + password, like a normal app):** the sign-in screen is centered and app-like on desktop and mobile, with the mascot logo and a clear disabled sign-in state until both fields are complete. Sign in with your email and password. Nobody can sign up on their own: the admin **invites** you by email, you tap the link, choose a password (8+ characters, not only spaces) and you're in. Wrong email and wrong password give the same message, "Wrong email or password". 5 wrong passwords in a row → that account is locked for 15 minutes. This also holds for guesses sent all at once, and for the "current password" box in Settings. Change your password in Settings; that signs out your other phones and stops their reminders. Password managers work: iPhone offers a strong password on the invite page and fills it in on the sign-in page.
 
+**No flash on launch:** opening the app while logged out goes straight to the sign-in screen (the server redirects before any page shows, `proxy.ts`). Logged in, you see the loading cards, then home. Motion work follows `specs/motion.md`.
+
 **Who is admin:** the `is_admin` switch on a housemate in the database (only Kunj, set by `db:setup` / `db:reset`). Email and password only say *which* housemate is signing in; nothing in the app can make someone admin. Every admin action is checked **on the server** on every request (`requireAdmin` / `is_admin` from the database), so hiding buttons isn't the only protection: a non-admin calling an admin URL gets "Only the admin can do this".
 
 **Setting up the admin's sign-in:** while signed in (from before email login), open **Settings → Account → Set email & password**. Shown to anyone signed in who has no password yet. **Emergency only** (not signed in anywhere, e.g. after `db:reset`): `npm run invite -- Kunj you@example.com` prints a one-time link; it needs `.env.local`, so only the person with the project can run it.
@@ -139,6 +141,8 @@ curl -H "Authorization: Bearer <CRON_SECRET>" "http://localhost:3000/api/cron/mo
 | `app/set-password/page.tsx` | Opened from an invite or reset email: choose a password, then signed in | Browser |
 | `components/PasswordInput.tsx` | Password box with Show/Hide, set up for password managers | login, set-password, Settings |
 | `lib/session.ts` | Signed login cookie: set, renew, clear, read who's logged in | All POST routes, `/api/me` |
+| `lib/session-cookie.ts` | The cookie's name and signature check, with no database (so `proxy.ts` can use it) | `lib/session.ts`, `proxy.ts` |
+| `proxy.ts` | Startup gate: runs before a page renders; no valid login cookie → straight to `/login`, so the home screen never flashes first. `/api/me` deletes an outdated cookie so this catches it next time | Next.js, every in-app page |
 | `lib/turns.ts` | DB actions: `createNextTurn`, `closeOverdueTurns` (missed + penalty) | done route, current route, reminders |
 | `lib/push.ts` | Sends push notifications with `web-push`; removes dead phone subscriptions | turns, reminders, done/extend/test routes |
 | `lib/reminders.ts` | Loads the week + schedule and sends the daily reminders | cron routes |
