@@ -37,7 +37,7 @@ mop the kitchen and hall · clean the microwave and its table · clean the bathr
 
 **Profile pictures:** in Settings, tap your picture (📷) or **Add photo** to pick one from your phone; **Change photo** / **Remove photo** below it. The phone crops it to a square and shrinks it before uploading; the server then redraws it as a 256×256 WebP with `sharp`, which drops hidden photo data (GPS location, camera) and rejects anything that isn't a real image. It's stored in the database (`members.avatar`), and only signed-in housemates can see it. It shows everywhere a person's initial used to be: home screen (your button top-right, Next up, last weekend), Settings and House settings. No photo = the coloured initial, as before.
 
-**Motion:** pages slide like a native app (opening Settings, Updates, Board or House settings slides in from the right; "‹ Back" slides the other way), your avatar glides from the home screen into the big Settings picture, content rises in card by card, rows and buttons react to taps, panels open smoothly and light/dark fades. Built with React's `<ViewTransition>` (`components/PageTransition.tsx`, the "Motion" block at the end of `globals.css`). Phones with **Reduce Motion** on get no animation; browsers without View Transitions just switch pages normally.
+**Motion:** pages slide like a native app (opening Settings, Updates, Board or House settings slides in from the right; "‹ Back" slides the other way), your avatar glides from the home screen into the big Settings picture, content rises in card by card on launch (home after the splash, sign-in), rows and buttons react to taps, panels open smoothly and light/dark fades. Built with React's `<ViewTransition>` (`components/PageTransition.tsx`, the "Motion" block at the end of `globals.css`). Phones with **Reduce Motion** on get no animation; browsers without View Transitions just switch pages normally.
 
 **First-time intro:** the first time someone opens the app on a phone, a short tour explains it (welcome, one weekend each, tick the checklist, swaps and penalties, reminders/bell/board, plus an admin step for Kunj). Skip or Next/Back; "Show the intro again" in Settings replays it. Remembered per person per phone.
 
@@ -68,7 +68,7 @@ Swap rules: only the person on duty (or the admin) can ask; the other person (or
 
 **Login (email + password, like a normal app):** the sign-in screen is centered and app-like on desktop and mobile, with the mascot logo and a clear disabled sign-in state until both fields are complete. Sign in with your email and password. Nobody can sign up on their own: the admin **invites** you by email, you tap the link, choose a password (8+ characters, not only spaces) and you're in. Wrong email and wrong password give the same message, "Wrong email or password". 5 wrong passwords in a row → that account is locked for 15 minutes. This also holds for guesses sent all at once, and for the "current password" box in Settings. Change your password in Settings; that signs out your other phones and stops their reminders. Password managers work: iPhone offers a strong password on the invite page and fills it in on the sign-in page.
 
-**No flash on launch:** opening the app while logged out goes straight to the sign-in screen (the server redirects before any page shows, `proxy.ts`). Logged in, you see the loading cards, then home. Motion work follows `specs/motion.md`.
+**No flash on launch:** opening the app while logged out goes straight to the sign-in screen (the server redirects before any page shows, `proxy.ts`). Logged in, you see a splash (logo + "Kaam Chori") until the schedule is ready, then it fades into home. Pages slide one at a time (the old one is gone before the new one shows) and arrive already filled: `lib/client.ts` remembers the last answer of each page's data and home loads Settings, Updates and Board data ahead of time. Phone back gestures don't animate (React's choice), the in-app "‹ Back" links do. Motion work follows `specs/motion.md`.
 
 **Who is admin:** the `is_admin` switch on a housemate in the database (only Kunj, set by `db:setup` / `db:reset`). Email and password only say *which* housemate is signing in; nothing in the app can make someone admin. Every admin action is checked **on the server** on every request (`requireAdmin` / `is_admin` from the database), so hiding buttons isn't the only protection: a non-admin calling an admin URL gets "Only the admin can do this".
 
@@ -200,7 +200,7 @@ curl -H "Authorization: Bearer <CRON_SECRET>" "http://localhost:3000/api/cron/mo
 | `lib/activity.ts` | Unread count for the badge | `/api/me` |
 | `app/activity/page.tsx` | Updates feed; opening it clears the badge | bell on home |
 | `app/api/activity/route.ts`, `activity/seen` | Feed + mark as seen | updates page |
-| `lib/client.ts` | `api()`: fetch wrapper that always returns ok/data or a readable error | home page |
+| `lib/client.ts` | `api()`: fetch wrapper that always returns ok/data or a readable error; remembers GET answers (`peek`) and loads pages' data ahead (`prefetch`) | every page |
 | `components/ConfirmSheet.tsx` | iOS-style confirmation sheet | home page |
 | `app/api/health/route.ts` | Health check for monitoring | uptime monitors |
 | `tests/*.test.ts` | Automated tests (`npm test`): rotation, personal reminders, passwords, avatars | you |

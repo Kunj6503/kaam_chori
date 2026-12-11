@@ -2,7 +2,7 @@
 // Opened from an email link: an invite ("choose your password") or a reset ("choose a new password").
 // Saving logs you in straight away.
 
-import PageTransition from "@/components/PageTransition";
+import PageTransition, { FORWARD } from "@/components/PageTransition";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -49,7 +49,7 @@ function SetPasswordForm() {
     return (
       <>
         <p className="notice error">{linkError}</p>
-        <Link className="btn" href="/forgot">Get a new link</Link>
+        <Link className="btn" transitionTypes={FORWARD} href="/forgot">Get a new link</Link>
       </>
     );
   }

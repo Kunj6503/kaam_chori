@@ -29,7 +29,7 @@ export default function LoginPage() {
 
   return (
     <PageTransition>
-    <main className="page login-page">
+    <main className="page login-page rise">
       <div className="login-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="app-mark" src="/brand-mark.png" alt="Kaam Chori" width={72} height={72} />

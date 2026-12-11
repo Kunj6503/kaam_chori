@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { prettyDate } from "@/lib/dates";
+import { api, peek } from "@/lib/client";
 
 type Item = {
   id: number;
@@ -27,14 +28,15 @@ function when(item: Item) {
 
 export default function ActivityPage() {
   const router = useRouter();
-  const [items, setItems] = useState<Item[] | null>(null);
+  // Start from the last answer (prefetched on home), so the page slides in already filled
+  const [items, setItems] = useState<Item[] | null>(() => peek<{ items: Item[] }>("/api/activity")?.items ?? null);
 
   useEffect(() => {
     async function load() {
-      const res = await fetch("/api/activity");
+      const res = await api<{ items: Item[] }>("/api/activity");
       if (res.status === 401) return router.replace("/login");
-      const data = await res.json();
-      setItems(data.items);
+      if (!res.ok) return; // keep what's shown (or the loading state) on a network blip
+      setItems(res.data.items);
       // Opening this page clears the badge
       await fetch("/api/activity/seen", { method: "POST" });
       if ("clearAppBadge" in navigator) (navigator as Navigator & { clearAppBadge: () => Promise<void> }).clearAppBadge().catch(() => {});

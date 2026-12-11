@@ -4,7 +4,7 @@ import PageTransition, { FORWARD, BACK } from "@/components/PageTransition";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/client";
+import { api, peek, prefetch } from "@/lib/client";
 import { prettyDate } from "@/lib/dates";
 import { colorFor } from "@/components/Calendar";
 import AvatarPicker from "@/components/AvatarPicker";
@@ -23,10 +23,26 @@ type Profile = {
   stats: { cleaned: number; on_time: number; late: number; missed: number; streak: number };
 };
 
+type CurrentData = {
+  current: { member_id: number; week_start: string; status: string };
+  upcoming: { member_id: number; week_start: string }[];
+};
+
+// My next turn: this week's if it's mine and not done, otherwise my next one in the schedule
+function myNextTurn(memberId: number, cur: CurrentData | undefined): string | null {
+  if (!cur) return null;
+  if (cur.current.member_id === memberId && cur.current.status === "pending") return cur.current.week_start;
+  return cur.upcoming.find((w) => w.member_id === memberId)?.week_start ?? null;
+}
+
 export default function SettingsPage() {
   const router = useRouter();
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [nextTurn, setNextTurn] = useState<string | null>(null);
+  // Start from the last answers (prefetched on home), so the page slides in already filled
+  const [profile, setProfile] = useState<Profile | null>(() => peek<Profile>("/api/me/profile") ?? null);
+  const [nextTurn, setNextTurn] = useState<string | null>(() => {
+    const p = peek<Profile>("/api/me/profile");
+    return p ? myNextTurn(p.member.id, peek<CurrentData>("/api/turns/current")) : null;
+  });
   const [error, setError] = useState("");
   const [confirming, setConfirming] = useState<ConfirmRequest | null>(null);
 
@@ -41,18 +57,9 @@ export default function SettingsPage() {
         return;
       }
       setProfile(res.data);
-      // When is my next turn? (this week's, or the next one in the schedule)
-      const cur = await api<{
-        current: { member_id: number; week_start: string; status: string };
-        upcoming: { member_id: number; week_start: string }[];
-      }>("/api/turns/current");
-      if (cur.ok) {
-        const mine =
-          cur.data.current.member_id === res.data.member.id && cur.data.current.status === "pending"
-            ? cur.data.current.week_start
-            : cur.data.upcoming.find((w) => w.member_id === res.data.member.id)?.week_start;
-        setNextTurn(mine ?? null);
-      }
+      if (res.data.member.is_admin) prefetch(["/api/admin/members", "/api/admin/house"]);
+      const cur = await api<CurrentData>("/api/turns/current");
+      if (cur.ok) setNextTurn(myNextTurn(res.data.member.id, cur.data));
     }
     load();
   }, [router, reload]);
@@ -136,7 +143,7 @@ export default function SettingsPage() {
               className="row tappable"
               onClick={() => {
                 resetTour(p.member.id);
-                router.push("/");
+                router.push("/", { transitionTypes: BACK });
               }}
             >
               <span className="row-icon">✨</span>

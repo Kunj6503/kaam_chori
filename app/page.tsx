@@ -1,7 +1,7 @@
 "use client";
 
 import PageTransition, { FORWARD } from "@/components/PageTransition";
-import { useCallback, useEffect, useState } from "react";
+import { startTransition, useCallback, useEffect, useState, ViewTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { prettyDate, addDays } from "@/lib/dates";
@@ -13,7 +13,7 @@ import Avatar from "@/components/Avatar";
 import Celebration from "@/components/Celebration";
 import ConfirmSheet, { type ConfirmRequest } from "@/components/ConfirmSheet";
 import Tour, { tourDone } from "@/components/Tour";
-import { api } from "@/lib/client";
+import { api, peek, prefetch } from "@/lib/client";
 import { daysBetween } from "@/lib/dates";
 
 type Me = { id: number; name: string; is_admin: boolean };
@@ -109,19 +109,39 @@ function weekday(date: string) {
   return new Date(date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
 }
 
+type MeData = { member: Me; unread: number };
+type CurrentData = {
+  current: Turn;
+  previous: Turn | null;
+  today: string;
+  upcoming: Upcoming[];
+  members: { id: number; name: string }[];
+  swapRequests: SwapRequest[];
+  checklist: ChecklistItem[];
+  address: string;
+};
+
+// The launch splash plays once per app open (a full reload starts over)
+let launched = false;
+
 export default function Home() {
   const router = useRouter();
-  const [me, setMe] = useState<Me | null>(null);
-  const [unread, setUnread] = useState(0);
-  const [current, setCurrent] = useState<Turn | null>(null);
-  const [previous, setPrevious] = useState<Turn | null>(null);
-  const [today, setToday] = useState("");
-  const [upcoming, setUpcoming] = useState<Upcoming[]>([]);
-  const [history, setHistory] = useState<HistoryTurn[]>([]);
-  const [members, setMembers] = useState<{ id: number; name: string }[]>([]);
-  const [swapRequests, setSwapRequests] = useState<SwapRequest[]>([]);
-  const [address, setAddress] = useState("");
-  const [checklist, setChecklist] = useState<ChecklistItem[]>([]);
+  // Coming back from another page: start from the last answers (lib/client.ts peek), so home slides
+  // in already filled instead of as grey boxes; load() then refreshes them in the background.
+  const [cachedMe] = useState(() => peek<MeData>("/api/me"));
+  const [cached] = useState(() => peek<CurrentData>("/api/turns/current"));
+  const [me, setMe] = useState<Me | null>(cachedMe?.member ?? null);
+  const [splash] = useState(() => !launched); // first open of the app: splash instead of skeletons
+  const [unread, setUnread] = useState(cachedMe?.unread ?? 0);
+  const [current, setCurrent] = useState<Turn | null>(cached?.current ?? null);
+  const [previous, setPrevious] = useState<Turn | null>(cached?.previous ?? null);
+  const [today, setToday] = useState(cached?.today ?? "");
+  const [upcoming, setUpcoming] = useState<Upcoming[]>(cached?.upcoming ?? []);
+  const [history, setHistory] = useState<HistoryTurn[]>(() => peek<{ turns: HistoryTurn[] }>("/api/turns/history")?.turns ?? []);
+  const [members, setMembers] = useState<{ id: number; name: string }[]>(cached?.members ?? []);
+  const [swapRequests, setSwapRequests] = useState<SwapRequest[]>(cached?.swapRequests ?? []);
+  const [address, setAddress] = useState(cached?.address ?? "");
+  const [checklist, setChecklist] = useState<ChecklistItem[]>(cached?.checklist ?? []);
   const [ticked, setTicked] = useState<string[]>([]);
   const [checking, setChecking] = useState(false); // checklist open
   const [swapTo, setSwapTo] = useState("");
@@ -129,7 +149,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [celebrate, setCelebrate] = useState(""); // "Nice work" message after submitting
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(!!(cachedMe && cached));
   const [loadError, setLoadError] = useState("");
   const [toast, setToast] = useState("");
   const [confirming, setConfirming] = useState<ConfirmRequest | null>(null);
@@ -137,7 +157,7 @@ export default function Home() {
   const [roastShuffle, setRoastShuffle] = useState(0);
 
   const load = useCallback(async () => {
-    const meRes = await api<{ member: Me; unread: number }>("/api/me");
+    const meRes = await api<MeData>("/api/me");
     if (!meRes.ok) {
       if (meRes.status === 401) router.replace("/login");
       else setLoadError(meRes.error);
@@ -152,16 +172,7 @@ export default function Home() {
     else nav.clearAppBadge?.().catch(() => {});
 
     const [currentRes, historyRes] = await Promise.all([
-      api<{
-        current: Turn;
-        previous: Turn | null;
-        today: string;
-        upcoming: Upcoming[];
-        members: { id: number; name: string }[];
-        swapRequests: SwapRequest[];
-        checklist: ChecklistItem[];
-        address: string;
-      }>("/api/turns/current"),
+      api<CurrentData>("/api/turns/current"),
       api<{ turns: HistoryTurn[] }>("/api/turns/history"),
     ]);
     if (!currentRes.ok) {
@@ -169,18 +180,26 @@ export default function Home() {
       return;
     }
     const d = currentRes.data;
-    setCurrent(d.current);
-    setPrevious(d.previous);
-    setToday(d.today);
-    setUpcoming(d.upcoming);
-    setMembers(d.members);
-    setSwapRequests(d.swapRequests);
-    setChecklist(d.checklist ?? []);
-    setAddress(d.address ?? "");
-    if (historyRes.ok) setHistory(historyRes.data.turns ?? []);
-    setLoadError("");
-    setError(""); // an old "No connection" goes away once loading works again
-    setLoaded(true);
+    const show = () => {
+      setCurrent(d.current);
+      setPrevious(d.previous);
+      setToday(d.today);
+      setUpcoming(d.upcoming);
+      setMembers(d.members);
+      setSwapRequests(d.swapRequests);
+      setChecklist(d.checklist ?? []);
+      setAddress(d.address ?? "");
+      if (historyRes.ok) setHistory(historyRes.data.turns ?? []);
+      setLoadError("");
+      setError(""); // an old "No connection" goes away once loading works again
+      setLoaded(true);
+    };
+    // The first load swaps the splash for home inside a transition, so <ViewTransition> fades it out
+    if (!launched) startTransition(show);
+    else show();
+    launched = true;
+    // Fill the other pages' data now, so they slide in already filled the first time too
+    prefetch(["/api/me/profile", "/api/activity", "/api/notes"]);
   }, [router]);
 
   useEffect(() => {
@@ -334,9 +353,22 @@ export default function Home() {
     ...upcoming.map((w) => ({ member_id: w.member_id, name: w.name, week_start: w.week_start, state: "upcoming" as const, kind: w.kind, swapped: w.swapped, slot_name: w.slot_name })),
   ];
 
+  // App launch: logo on the app's background until the schedule is ready (no "Cleaning" placeholder)
+  if (splash && !loaded && !loadError) {
+    return (
+      <ViewTransition exit="splash-out" default="none">
+        <main className="splash" aria-busy="true" aria-label="Loading Kaam Chori">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="app-mark" src="/brand-mark.png" alt="" width={72} height={72} />
+          <p className="splash-name">Kaam Chori</p>
+        </main>
+      </ViewTransition>
+    );
+  }
+
   return (
     <PageTransition>
-    <main className="page">
+    <main className={splash ? "page rise" : "page"}>
       <header className="topbar">
         <div>
           {address && (
@@ -345,7 +377,7 @@ export default function Home() {
               {address}
             </p>
           )}
-          <h1 className="large-title">{me ? greeting(me.name) : "Cleaning"}</h1>
+          <h1 className="large-title">{me ? greeting(me.name) : "\u00a0"}</h1>
         </div>
         {me && (
           <div className="top-actions">

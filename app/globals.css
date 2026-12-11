@@ -582,29 +582,44 @@ select.input {
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
-/* 1. Page slides (components/PageTransition.tsx): forward = new page from the right */
+/* 1. Page slides (components/PageTransition.tsx): forward = new page from the right.
+   One page at a time (specs/motion.md, Task 2): the old page is gone (120 ms) before the new one
+   starts to show, so the two never overlap. Only transform + opacity, which phones run smoothly. */
 @keyframes vt-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes vt-slide { from { translate: var(--slide-offset) 0; } to { translate: 0 0; } }
-::view-transition-old(.nav-forward) { --slide-offset: -48px; animation: 160ms ease-in both vt-fade reverse, 380ms var(--ease-in-out) both vt-slide reverse; }
-::view-transition-new(.nav-forward) { --slide-offset: 64px; animation: 240ms ease-out 100ms both vt-fade, 380ms var(--ease-out) both vt-slide; }
-::view-transition-old(.nav-back) { --slide-offset: 64px; animation: 160ms ease-in both vt-fade reverse, 380ms var(--ease-in-out) both vt-slide reverse; }
-::view-transition-new(.nav-back) { --slide-offset: -48px; animation: 240ms ease-out 100ms both vt-fade, 380ms var(--ease-out) both vt-slide; }
+@keyframes vt-slide { from { transform: translateX(var(--slide-offset)); } to { transform: none; } }
+::view-transition-old(.nav-forward) { --slide-offset: -24px; animation: 120ms ease-in both vt-fade reverse, 120ms ease-in both vt-slide reverse; }
+::view-transition-new(.nav-forward) { --slide-offset: 40px; animation: 200ms ease-out 120ms both vt-fade, 300ms var(--ease-out) 120ms both vt-slide; }
+::view-transition-old(.nav-back) { --slide-offset: 24px; animation: 120ms ease-in both vt-fade reverse, 120ms ease-in both vt-slide reverse; }
+::view-transition-new(.nav-back) { --slide-offset: -40px; animation: 200ms ease-out 120ms both vt-fade, 300ms var(--ease-out) 120ms both vt-slide; }
+/* The page background itself doesn't crossfade (it's the same colour on every page) */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+
+/* 1b. Launch splash (app/page.tsx): logo centred on the app background, then fades into home */
+.splash {
+  position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0;
+  background: var(--canvas); padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom);
+}
+.splash .app-mark { margin-bottom: 14px; animation: splash-breathe 1.6s ease-in-out 400ms infinite; }
+.splash-name { margin: 0; font: 700 22px var(--rounded); letter-spacing: -0.01em; color: var(--ink); }
+@keyframes splash-breathe { 50% { transform: scale(0.94); } }
+::view-transition-old(.splash-out) { animation: 220ms ease-in both vt-fade reverse; }
 
 /* 2. Your avatar glides between the home screen and Settings */
 ::view-transition-group(.morph) { animation-duration: 420ms; animation-timing-function: var(--ease-out); z-index: 10; }
 ::view-transition-image-pair(.morph) { animation-name: vt-soften; }
 @keyframes vt-soften { 40% { filter: blur(2px); } }
 
-/* 3. Content rises in, card by card, when a page opens */
+/* 3. Content rises in, card by card: only on launch (home after the splash, sign-in), marked with
+   .rise. Pages you navigate to just slide, so there's one movement at a time. */
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 /* Only content blocks: never fixed things like the toast, sheets or the intro, which have their own motion */
-.page > :is(header, section, form, .profile-card, .hero, .cheer-card, .login-hero, .skeleton):not([class*="toast"]):not([class*="sheet"]):not([class*="tour"]) { animation: rise 460ms var(--ease-out) both; }
-.page > :nth-child(2) { animation-delay: 40ms; }
-.page > :nth-child(3) { animation-delay: 80ms; }
-.page > :nth-child(4) { animation-delay: 120ms; }
-.page > :nth-child(5) { animation-delay: 160ms; }
-.page > :nth-child(6) { animation-delay: 200ms; }
-.page > :nth-child(n + 7) { animation-delay: 240ms; }
+.page.rise > :is(header, section, form, .profile-card, .hero, .cheer-card, .login-hero, .skeleton):not([class*="toast"]):not([class*="sheet"]):not([class*="tour"]) { animation: rise 460ms var(--ease-out) both; }
+.page.rise > :nth-child(2) { animation-delay: 40ms; }
+.page.rise > :nth-child(3) { animation-delay: 80ms; }
+.page.rise > :nth-child(4) { animation-delay: 120ms; }
+.page.rise > :nth-child(5) { animation-delay: 160ms; }
+.page.rise > :nth-child(6) { animation-delay: 200ms; }
+.page.rise > :nth-child(n + 7) { animation-delay: 240ms; }
 
 /* 4. Small touches */
 .row.tappable, a.row { transition: background-color 160ms ease, transform 160ms var(--ease-out); }

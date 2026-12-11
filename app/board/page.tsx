@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { prettyDate } from "@/lib/dates";
-import { api } from "@/lib/client";
+import { api, peek } from "@/lib/client";
 
 type Reply = { id: number; body: string; created_day: string };
 type Note = {
@@ -22,9 +22,10 @@ type Week = { id: number; week_start: string; name: string };
 
 export default function BoardPage() {
   const router = useRouter();
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [weeks, setWeeks] = useState<Week[]>([]);
+  // Start from the last answers (prefetched on home), so the page slides in already filled
+  const [isAdmin, setIsAdmin] = useState(() => peek<{ member: { is_admin: boolean } }>("/api/me")?.member.is_admin ?? false);
+  const [notes, setNotes] = useState<Note[]>(() => peek<{ notes: Note[] }>("/api/notes")?.notes ?? []);
+  const [weeks, setWeeks] = useState<Week[]>(() => peek<{ weeks: Week[] }>("/api/notes")?.weeks ?? []);
   const [kind, setKind] = useState<"request" | "feedback">("request");
   const [turnId, setTurnId] = useState("");
   const [body, setBody] = useState("");

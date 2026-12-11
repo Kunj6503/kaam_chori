@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/client";
+import { api, peek } from "@/lib/client";
 
 type Member = {
   id: number;
@@ -23,12 +23,13 @@ type InviteResult = { link: string; emailed: boolean };
 
 export default function AdminPage() {
   const router = useRouter();
-  const [members, setMembers] = useState<Member[]>([]);
+  // Start from the last answers (prefetched from Settings), so the page slides in already filled
+  const [members, setMembers] = useState<Member[]>(() => peek<{ members: Member[] }>("/api/admin/members")?.members ?? []);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [lastInvite, setLastInvite] = useState<(InviteResult & { name: string }) | null>(null);
-  const [address, setAddress] = useState("");
-  const [savedAddress, setSavedAddress] = useState("");
+  const [address, setAddress] = useState(() => peek<{ address: string }>("/api/admin/house")?.address ?? "");
+  const [savedAddress, setSavedAddress] = useState(() => peek<{ address: string }>("/api/admin/house")?.address ?? "");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
