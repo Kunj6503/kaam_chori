@@ -1,9 +1,7 @@
 # CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
 @AGENTS.md
-
 # Working rules for Claude
 - Read PROJECT_GUIDE.md at the start of every session; it explains the project for Kunj. Update it after every feature (rules tables, file map, DB tables, API contracts).
 - Pace: Fast. One feature at a time, explain it, ask one understanding question before moving on.
@@ -41,3 +39,9 @@ Trigger a reminder job locally (dev only; `today=` fakes the date):
 - User-facing text is plain, friendly English; Gujarati (in Gujarati script) only as small touches (greetings, login tagline, some roasts in `lib/roasts.ts`).
 - Every user action should be reversible (see the "Every change can be reversed" table in PROJECT_GUIDE.md); new actions need an undo path or a confirm step.
 - `TEST_REPORT.md` records past bug hunts (BUG-n ids); `Claude outputs/` holds published artifacts, not app code.
+
+# Spec-Driven Workflow Rules
+- Never write application code for a multi-file feature or bug fix until a spec exists in `docs/specs/` and is approved.
+- When implementing from a spec, execute ONE unchecked `- [ ]` task at a time.
+- Run tests/typecheck after each task; only mark `- [x]` in the spec once verification passes.
+- If implementation reveals a flaw in the spec, stop and update the spec file before continuing.

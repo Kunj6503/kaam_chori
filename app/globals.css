@@ -471,7 +471,6 @@ select.input {
 :root[data-theme="dark"] .badge-count { box-shadow: 0 0 0 2px var(--canvas); }
 :root[data-theme="dark"] .toast { background: #f5f5f7; color: #1c1c1e; }
 
-
 /* ---------- Time of day (set on <html data-time> by the theme script) ---------- */
 :root[data-theme="light"][data-time="afternoon"] {
   --sun-1: #ffe38f;
@@ -591,8 +590,11 @@ select.input {
 ::view-transition-new(.nav-forward) { --slide-offset: 40px; animation: 200ms ease-out 120ms both vt-fade, 300ms var(--ease-out) 120ms both vt-slide; }
 ::view-transition-old(.nav-back) { --slide-offset: 24px; animation: 120ms ease-in both vt-fade reverse, 120ms ease-in both vt-slide reverse; }
 ::view-transition-new(.nav-back) { --slide-offset: -40px; animation: 200ms ease-out 120ms both vt-fade, 300ms var(--ease-out) 120ms both vt-slide; }
-/* The page background itself doesn't crossfade (it's the same colour on every page) */
-::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+/* The page background swaps instantly. The old copy must be hidden, not just un-animated: with
+   "animation: none" alone Safari keeps both copies on screen, blended together, until the slide
+   ends (both pages drawn on top of each other). */
+::view-transition-old(root) { display: none; }
+::view-transition-new(root) { animation: none; }
 
 /* 1b. Launch splash (app/page.tsx): logo centred on the app background, then fades into home */
 .splash {

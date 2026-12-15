@@ -42,6 +42,9 @@ This is a Next.js 16 web app using React `<ViewTransition>`, not React Native. S
 ### Launch splash (added after phone testing)
 - [x] Logged in: the logo and "Kaam Chori" on the app background (no "Cleaning" placeholder heading) until the schedule is ready, then a fade into home; plays once per app open.
 
+### Fixed after phone test (2026-12-11)
+- [x] iPhone showed Home and Settings drawn on top of each other mid-slide. Cause: the root snapshot had `animation: none`, so Safari kept the old and new copies blended on screen. Now the old root copy is hidden (`display: none`), so the worst case is a clean instant swap.
+
 ### Known limit
 Browser back (Android back gesture, Safari swipe-back) doesn't animate: React skips view transitions for history navigation on purpose. In-app "‹ Back" links do animate.
 
